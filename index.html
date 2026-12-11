@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Медкарта — личная история анализов: разбор бланка, динамика показателей, сводка для врача. Данные хранятся только на устройстве и зашифрованы.">
+  <title>Медкарта — личная история анализов</title>
+  <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Медкарта</div>
+    <div class="topbar-actions">
+      <button class="ghost" id="btn-settings" hidden>Настройки</button>
+      <button class="ghost" id="btn-lock" hidden>Закрыть</button>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- M0: вход -->
+    <section class="screen" id="screen-lock">
+      <h1>Ваша история анализов — только на этом устройстве</h1>
+      <ul class="facts">
+        <li>Данные не уходят на сервер: их некуда отправить — сервера нет.</li>
+        <li>Всё зашифровано парольной фразой. Её знаете только вы.</li>
+        <li>Забыли фразу — данные восстановить нельзя. Это не недоработка, это защита.</li>
+      </ul>
+      <label class="field">
+        <span>Парольная фраза</span>
+        <input id="passphrase" type="password" autocomplete="new-password" minlength="8"
+               placeholder="минимум 8 символов">
+      </label>
+      <label class="field" id="passphrase2-wrap">
+        <span>Повторите фразу</span>
+        <input id="passphrase2" type="password" autocomplete="new-password">
+      </label>
+      <div class="row">
+        <button class="primary" id="btn-create">Создать хранилище</button>
+        <button class="secondary" id="btn-open" hidden>Открыть</button>
+      </div>
+      <p class="error" id="lock-error" hidden></p>
+      <p class="hint" id="lock-hint"></p>
+    </section>
+
+    <!-- M1: профили -->
+    <section class="screen" id="screen-profiles" hidden>
+      <h2>Кого ведём</h2>
+      <div id="profile-list" class="cards"></div>
+      <form class="card" id="form-profile">
+        <label class="field">
+          <span>Подпись профиля (без имени)</span>
+          <input id="profile-label" required maxlength="40" placeholder="Я, Мама, Сын">
+        </label>
+        <label class="field">
+          <span>Год рождения — только для референсов, можно не заполнять</span>
+          <input id="profile-year" type="number" min="1900" max="2026" inputmode="numeric">
+        </label>
+        <button class="primary" type="submit">Добавить профиль</button>
+      </form>
+    </section>
+
+    <!-- M2: добавление -->
+    <section class="screen" id="screen-add" hidden>
+      <h2>Добавить анализы</h2>
+      <p class="hint" id="add-profile-name"></p>
+      <label class="field">
+        <span>Дата сдачи анализа</span>
+        <input id="doc-date" type="date" required>
+      </label>
+      <label class="field">
+        <span>Лаборатория (необязательно)</span>
+        <input id="doc-lab" list="lab-options" placeholder="Синэво, Инвитро…">
+        <datalist id="lab-options"></datalist>
+      </label>
+      <label class="field">
+        <span>Текст бланка — вставьте или распознайте фото</span>
+        <textarea id="doc-text" rows="10" placeholder="Гемоглобин  145  г/л  130 - 160&#10;Глюкоза  4,7  ммоль/л  3,9 - 6,1"></textarea>
+      </label>
+      <label class="field">
+        <span>Фото бланка — сохранится в зашифрованном виде</span>
+        <input id="doc-photo" type="file" accept="image/*" capture="environment" multiple>
+      </label>
+      <div id="photo-preview" class="chips"></div>
+      <p class="hint">Сфотографируйте бланк — оригинал останется в документе, даже если показатели введены вручную.</p>
+      <details class="tips">
+        <summary>Как снимать, чтобы распозналось</summary>
+        <ul>
+          <li><strong>Бланк целиком в кадре</strong> — от шапки до последней строки, с небольшим запасом по краям.</li>
+          <li><strong>Заполните кадр</strong>: бланк должен занимать почти всё фото, а не четверть стола.</li>
+          <li><strong>Ровно</strong>: телефон параллельно листу; наклон в 5° уже путает строки таблицы.</li>
+          <li><strong>Свет</strong>: дневной, сбоку. Блик от лампы или вспышки засвечивает цифры.</li>
+          <li><strong>Резко</strong>: два раза тапните по экрану, чтобы камера навелась, и держите неподвижно.</li>
+          <li><strong>Тени</strong>: не заслоняйте лист рукой — половина строк станет серой.</li>
+        </ul>
+        <p class="hint">Приложение сразу проверит резкость и то, что бланк занимает кадр; если что — попросит переснять.</p>
+      </details>
+      <div class="row">
+        <button class="primary" id="btn-parse">Разобрать</button>
+        <button class="secondary" id="btn-ocr">Распознать фото</button>
+        <button class="secondary" id="btn-manual">Ввести вручную</button>
+        <button class="ghost" id="btn-cancel-add">Назад</button>
+      </div>
+      <p class="hint" id="ocr-status"></p>
+      <p class="error" id="add-error" hidden></p>
+    </section>
+
+    <!-- M2b: ручной ввод -->
+    <section class="screen" id="screen-manual" hidden>
+      <h2>Ввести вручную</h2>
+      <p class="hint">Для того, что не распозналось: рукописный бланк, смазанное фото, строка, которую не взял OCR.</p>
+      <label class="field">
+        <span>Показатель — начните вводить название</span>
+        <input id="manual-search" placeholder="гемоглобин, АЛТ, холестерин, моча…" autocomplete="off">
+      </label>
+      <div id="manual-suggestions" class="chips"></div>
+
+      <div class="card" id="manual-current" hidden>
+        <div class="title" id="manual-name"></div>
+        <div class="row">
+          <label class="field">
+            <span>Значение</span>
+            <input id="manual-value" inputmode="decimal" placeholder="4,7">
+          </label>
+          <label class="field">
+            <span>Единица</span>
+            <input id="manual-unit">
+          </label>
+        </div>
+        <p class="hint">Референс не спрашиваем: без него флаг будет «—», а не выдуманная норма.</p>
+        <button class="secondary" id="btn-manual-add">Добавить в документ</button>
+      </div>
+
+      <h3>В документе</h3>
+      <div id="manual-rows" class="cards"></div>
+      <div class="row">
+        <button class="primary" id="btn-manual-save">Сохранить документ</button>
+        <button class="ghost" id="btn-manual-back">Назад</button>
+      </div>
+      <p class="hint" id="manual-meta"></p>
+      <p class="error" id="manual-error" hidden></p>
+    </section>
+
+    <!-- M3: проверка -->
+    <section class="screen" id="screen-review" hidden>
+      <h2>Проверьте, что распознали</h2>
+      <p class="hint">Поля с низкой уверенностью подсвечены — их стоит сверить с бланком.</p>
+      <div class="table-wrap">
+        <table id="review-table">
+          <thead>
+            <tr><th>Показатель</th><th>Значение</th><th>Единица</th><th>Референс</th><th>Флаг</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="row">
+        <button class="primary" id="btn-save-doc">Сохранить</button>
+        <button class="ghost" id="btn-cancel-review">Отмена</button>
+      </div>
+    </section>
+
+    <!-- M4: история -->
+    <section class="screen" id="screen-history" hidden>
+      <h2 id="history-title">История</h2>
+      <div id="history-empty" class="empty" hidden>
+        Пока пусто. Добавьте первый бланк — это займёт минуту.
+      </div>
+      <div id="history-docs" class="cards"></div>
+      <div id="series-block" hidden>
+        <h3>Динамика</h3>
+        <div id="analyte-chips" class="chips"></div>
+        <div id="series-chart" class="chart"></div>
+        <div id="series-events" class="events"></div>
+        <label class="field">
+          <span>Напоминать сдавать этот показатель</span>
+          <select id="series-interval">
+            <option value="">по умолчанию</option>
+            <option value="1">каждый месяц</option>
+            <option value="3">раз в 3 месяца</option>
+            <option value="6">раз в 6 месяцев</option>
+            <option value="12">раз в год</option>
+            <option value="off">не напоминать</option>
+          </select>
+        </label>
+        <div class="table-wrap">
+          <table id="series-table">
+            <thead><tr><th>Дата</th><th>Значение</th><th>Единица</th><th>Референс</th><th>Флаг</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="reminders-block" hidden>
+        <h3>Пора повторить</h3>
+        <p class="hint">Это не рекомендация врача: просто прошло больше обычного срока с прошлой сдачи.</p>
+        <div id="reminders" class="cards"></div>
+      </div>
+      <div class="row">
+        <button class="primary" id="btn-add-doc">Добавить анализы</button>
+        <button class="secondary" id="btn-events">События</button>
+        <button class="secondary" id="btn-open-summary">Сводка врачу</button>
+        <button class="ghost" id="btn-to-profiles">Сменить профиль</button>
+      </div>
+    </section>
+
+    <!-- M4c: события профиля -->
+    <section class="screen" id="screen-events" hidden>
+      <h2>События: препараты и заметки</h2>
+      <p class="hint">
+        Отметьте начало приёма — на графике динамики появится отметка. Приложение не
+        оценивает лечение: только даты, которые вы указали.
+      </p>
+      <form class="card" id="form-event">
+        <label class="field">
+          <span>Название</span>
+          <input id="event-title" required maxlength="80" placeholder="Аденурик">
+        </label>
+        <label class="field">
+          <span>Доза (необязательно)</span>
+          <input id="event-dose" maxlength="40" placeholder="100 мг">
+        </label>
+        <label class="field">
+          <span>Дата начала</span>
+          <input id="event-start" type="date" required>
+        </label>
+        <label class="field">
+          <span>Дата окончания — если уже закончили</span>
+          <input id="event-end" type="date">
+        </label>
+        <button class="primary" type="submit">Добавить событие</button>
+      </form>
+      <div id="event-list" class="cards"></div>
+      <div class="row">
+        <button class="ghost" id="btn-events-back">Назад</button>
+      </div>
+      <p class="error" id="event-error" hidden></p>
+    </section>
+
+    <!-- M4b: документ -->
+    <section class="screen" id="screen-doc" hidden>
+      <h2 id="doc-title">Документ</h2>
+      <p class="hint" id="doc-sub"></p>
+      <div id="doc-edit" class="card" hidden>
+        <label class="field">
+          <span>Дата сдачи</span>
+          <input id="doc-edit-date" type="date">
+        </label>
+        <label class="field">
+          <span>Лаборатория</span>
+          <input id="doc-edit-lab" list="lab-options" placeholder="Синэво, Инвитро…">
+        </label>
+        <div class="row">
+          <button class="primary" id="btn-doc-edit-save">Сохранить</button>
+          <button class="ghost" id="btn-doc-edit-cancel">Отмена</button>
+        </div>
+        <p class="error" id="doc-edit-error" hidden></p>
+      </div>
+      <div id="doc-photos" class="chips"></div>
+      <div class="table-wrap">
+        <table id="doc-table">
+          <thead><tr><th>Показатель</th><th>Значение</th><th>Ед.</th><th>Референс</th><th>Флаг</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="row">
+        <button class="secondary" id="btn-doc-edit">Изменить дату и лабораторию</button>
+        <button class="secondary" id="btn-doc-fix-values">Исправить показатели</button>
+        <button class="danger" id="btn-delete-doc">Удалить документ</button>
+        <button class="ghost" id="btn-close-doc">Назад</button>
+      </div>
+      <p class="hint">Удаление обратимое: запись остаётся в хранилище, но пропадает из истории.</p>
+    </section>
+
+    <!-- M6: сводка для врача -->
+    <section class="screen" id="screen-summary" hidden>
+      <h2>Сводка для врача</h2>
+      <div class="no-print">
+        <label class="field">
+          <span>Период</span>
+          <select id="summary-period">
+            <option value="12">последние 12 месяцев</option>
+            <option value="24">последние 2 года</option>
+            <option value="all">всё время</option>
+          </select>
+        </label>
+        <div id="summary-analytes" class="chips"></div>
+        <div class="row">
+          <button class="primary" id="btn-print">Печать или PDF</button>
+          <button class="ghost" id="btn-summary-back">Назад</button>
+        </div>
+        <p class="hint">В окне печати выберите «Сохранить как PDF», если нужен файл для отправки.</p>
+      </div>
+      <article id="summary-sheet" class="sheet"></article>
+    </section>
+
+    <!-- M7: настройки -->
+    <section class="screen" id="screen-settings" hidden>
+      <h2>Настройки</h2>
+      <h3>Резервная копия</h3>
+      <p class="hint">Копия зашифрована той же фразой. Без неё файл бесполезен — и это хорошо.</p>
+      <div class="row">
+        <button class="primary" id="btn-backup">Сохранить копию</button>
+        <label class="secondary button-like">
+          Восстановить из копии
+          <input id="import-file" type="file" accept=".json,application/json" hidden>
+        </label>
+      </div>
+      <p class="hint" id="backup-info"></p>
+      <div id="restore-block" hidden>
+        <h3>Восстановление из копии</h3>
+        <p class="hint" id="restore-name"></p>
+        <label class="field">
+          <span>Парольная фраза от копии</span>
+          <input id="restore-phrase" type="password" autocomplete="current-password">
+        </label>
+        <p class="hint">Восстановление заменит данные на этом устройстве данными из копии. Текущая история будет потеряна.</p>
+        <div class="row">
+          <button class="primary" id="btn-restore">Восстановить</button>
+          <button class="ghost" id="btn-restore-cancel">Отмена</button>
+        </div>
+      </div>
+      <h3>Проверка на этом устройстве</h3>
+      <p class="hint">
+        Показывает, какой движок распознавания работает (GPU или CPU), и сколько времени
+        занимает разбор тестовой строки. Полезно, чтобы понять возможности телефона.
+      </p>
+      <div class="row">
+        <button class="secondary" id="btn-selftest">Проверить распознавание</button>
+      </div>
+      <p class="hint" id="selftest-result"></p>
+      <h3>Удалить всё</h3>
+      <p class="hint">Удаляет профили и документы на этом устройстве. Отменить нельзя.</p>
+      <button class="danger" id="btn-wipe">Удалить все данные</button>
+      <p class="error" id="settings-error" hidden></p>
+      <p class="hint" id="version"></p>
+      <button class="ghost" id="btn-back">Назад</button>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Данные на устройстве · шифрование на клиенте · не является медицинским документом</span>
+  </footer>
+
+  <div class="overlay" id="photo-view" hidden>
+    <img id="photo-view-img" alt="Фото бланка">
+    <button class="primary" id="photo-view-close">Закрыть</button>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

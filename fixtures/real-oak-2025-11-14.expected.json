@@ -1,0 +1,19 @@
+{
+  "name": "real-oak-2025-11-14 (ОАК, ВГЦП, без нормы в бланке)",
+  "source": "projects/medcard-2026-12/incoming/blank-02-oak-i-urine-2025-11-14.png",
+  "measurements": [
+    { "analyteId": "rbc", "value": 5.1, "unit": "10^12/л" },
+    { "analyteId": "hgb", "value": 157, "unit": "г/л" },
+    { "analyteId": "mcv", "value": 87, "unit": "фл" },
+    { "analyteId": "mch", "value": 30, "unit": "пг" },
+    { "analyteId": "mchc", "value": 351, "unit": "г/л" },
+    { "analyteId": "wbc", "value": 11.4, "unit": "10^9/л" },
+    { "analyteId": "esr", "value": 10, "unit": "мм/ч" },
+    { "analyteId": "plt", "value": 234, "unit": "10^9/л" },
+    { "analyteId": "eos", "value": 2, "unit": "%" },
+    { "analyteId": "neut_band", "value": 2, "unit": "%" },
+    { "analyteId": "neut", "value": 61, "unit": "%" },
+    { "analyteId": "lymph", "value": 24, "unit": "%" },
+    { "analyteId": "mono", "value": 11, "unit": "%" }
+  ]
+}

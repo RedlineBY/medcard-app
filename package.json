@@ -1,0 +1,19 @@
+{
+  "name": "medcard",
+  "version": "0.13.0",
+  "private": true,
+  "type": "module",
+  "description": "Медкарта — личная история анализов. Ядро, хранилище, PWA без сборки, сводка врачу.",
+  "scripts": {
+    "test": "node test/parser.test.js && node test/layout.test.js && node test/crypto.test.js && node test/store.test.js && node test/edit.test.js && node test/summary.test.js && node test/real-forms.test.js && node test/meta.test.js && node test/manual.test.js && node test/aliases.test.js && node test/labs.test.js && node test/photo-quality.test.js && node test/chart.test.js && node test/ocr.test.js && node test/summary-html.test.js",
+    "report": "node tools/stage0-report.js",
+    "demo": "node tools/demo-flow.js",
+    "parse": "node tools/parse-cli.js",
+    "serve": "python -m http.server 8777 --bind 127.0.0.1"
+  },
+  "dependencies": {
+    "onnxruntime-node": "^1.31.1",
+    "onnxruntime-web": "^1.31.1",
+    "tesseract.js": "^7.0.0"
+  }
+}

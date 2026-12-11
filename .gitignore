@@ -1,0 +1,14 @@
+# зависимости и кэши
+node_modules/
+.pip-cache/
+.npm-cache/
+piptmp/
+.tmp/
+
+# тестовые выгрузки
+_test-*.png
+certs/
+
+# системное
+.DS_Store
+Thumbs.db

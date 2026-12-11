@@ -1,0 +1,31 @@
+{
+  "name": "real-oak-2026-07-06 (ОАК, ВОКБ, 25 строк)",
+  "source": "projects/medcard-2026-12/incoming/blank-10-oak-2026-07-06.png",
+  "measurements": [
+    { "analyteId": "wbc", "value": 8.72, "unit": "10^9/л", "refLow": 4, "refHigh": 9.5, "flag": "normal" },
+    { "analyteId": "neu_abs", "value": 3.29, "unit": "10^9/л", "refLow": 1.5, "refHigh": 6.5, "flag": "normal" },
+    { "analyteId": "lym_abs", "value": 4.55, "unit": "10^9/л", "refLow": 1.5, "refHigh": 4, "flag": "high" },
+    { "analyteId": "mon_abs", "value": 0.5, "unit": "10^9/л", "refLow": 0.05, "refHigh": 0.8, "flag": "normal" },
+    { "analyteId": "eos_abs", "value": 0.34, "unit": "10^9/л", "refLow": 0.02, "refHigh": 0.5, "flag": "normal" },
+    { "analyteId": "bas_abs", "value": 0.05, "unit": "10^9/л", "refLow": 0, "refHigh": 0.1, "flag": "normal" },
+    { "analyteId": "neut", "value": 37.8, "unit": "%", "refLow": 52, "refHigh": 68, "flag": "low" },
+    { "analyteId": "lymph", "value": 52.2, "unit": "%", "refLow": 22, "refHigh": 46, "flag": "high" },
+    { "analyteId": "mono", "value": 5.7, "unit": "%", "refLow": 2, "refHigh": 9, "flag": "normal" },
+    { "analyteId": "eos", "value": 3.9, "unit": "%", "refLow": 0.5, "refHigh": 5, "flag": "normal" },
+    { "analyteId": "bas", "value": 0.4, "unit": "%", "refLow": 0, "refHigh": 1, "flag": "normal" },
+    { "analyteId": "rbc", "value": 4.98, "unit": "10^12/л", "refLow": 3.6, "refHigh": 5.1, "flag": "normal" },
+    { "analyteId": "hgb", "value": 152, "unit": "г/л", "refLow": 130, "refHigh": 160, "flag": "normal" },
+    { "analyteId": "hct", "value": 44.1, "unit": "%", "refLow": 39, "refHigh": 49, "flag": "normal" },
+    { "analyteId": "mcv", "value": 89.6, "unit": "фл", "refLow": 78, "refHigh": 98, "flag": "normal" },
+    { "analyteId": "mch", "value": 30.5, "unit": "пг", "refLow": 27, "refHigh": 33, "flag": "normal" },
+    { "analyteId": "mchc", "value": 345, "unit": "г/л", "refLow": 320, "refHigh": 360, "flag": "normal" },
+    { "analyteId": "rdw_cv", "value": 12.8, "unit": "%", "refLow": 11, "refHigh": 16, "flag": "normal" },
+    { "analyteId": "rdw_sd", "value": 44.3, "unit": "фл", "refLow": 35, "refHigh": 56, "flag": "normal" },
+    { "analyteId": "plt", "value": 252, "unit": "10^9/л", "refLow": 150, "refHigh": 450, "flag": "normal" },
+    { "analyteId": "mpv", "value": 10.7, "unit": "фл", "refLow": 6.5, "refHigh": 12, "flag": "normal" },
+    { "analyteId": "pdw", "value": 16.2, "unit": "%", "refLow": 15, "refHigh": 17, "flag": "normal" },
+    { "analyteId": "pct", "value": 0.27, "unit": "%", "refLow": 0.108, "refHigh": 0.282, "flag": "normal" },
+    { "analyteId": "plcr", "value": 30, "unit": "%", "refLow": 11, "refHigh": 45, "flag": "normal" },
+    { "analyteId": "esr", "value": 10, "unit": "мм/ч", "refLow": 0, "refHigh": 15, "flag": "normal" }
+  ]
+}

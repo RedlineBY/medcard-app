@@ -1,0 +1,14 @@
+{
+  "name": "real-urine-2025-11-14 (анализ мочи, ВГЦП)",
+  "source": "projects/medcard-2026-12/incoming/blank-02-oak-i-urine-2025-11-14.png",
+  "measurements": [
+    { "analyteId": "urine_color", "value": "соломенно-желтый" },
+    { "analyteId": "urine_transparency", "value": "прозрачная" },
+    { "analyteId": "urine_reaction", "value": "кислая" },
+    { "analyteId": "urine_density", "value": 1014 },
+    { "analyteId": "urine_protein", "value": "отрицательно" },
+    { "analyteId": "urine_glucose", "value": "отрицательно" },
+    { "analyteId": "urine_ketones", "value": "отрицательно" },
+    { "analyteId": "urine_leukocytes", "value": "0-1" }
+  ]
+}

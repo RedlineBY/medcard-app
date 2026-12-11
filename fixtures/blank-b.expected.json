@@ -1,0 +1,14 @@
+{
+  "name": "blank-b (широкие пробелы, лимиты «до»)",
+  "measurements": [
+    { "analyteId": "hgb", "value": 158, "unit": "г/л", "refLow": 130, "refHigh": 160 },
+    { "analyteId": "wbc", "value": 7.45, "unit": "10^9/л", "refLow": 4, "refHigh": 9 },
+    { "analyteId": "plt", "value": 276, "unit": "10^9/л", "refLow": 180, "refHigh": 320 },
+    { "analyteId": "esr", "value": 4, "unit": "мм/ч", "refLow": null, "refHigh": 15 },
+    { "analyteId": "glu", "value": 5.1, "unit": "ммоль/л", "refLow": 3.9, "refHigh": 6.1 },
+    { "analyteId": "tsh", "value": 2.41, "unit": "мЕд/л", "refLow": 0.4, "refHigh": 4 },
+    { "analyteId": "ferritin", "value": 95, "unit": "нг/мл", "refLow": 20, "refHigh": 250 },
+    { "analyteId": "vitd", "value": 28, "unit": "нг/мл", "refLow": 30, "refHigh": 100 },
+    { "analyteId": "crp", "value": 1.2, "unit": "мг/л", "refLow": 0, "refHigh": 5 }
+  ]
+}

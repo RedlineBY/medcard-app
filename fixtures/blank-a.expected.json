@@ -1,0 +1,17 @@
+{
+  "name": "blank-a (табуляция, 12 показателей)",
+  "measurements": [
+    { "analyteId": "hgb", "value": 145, "unit": "г/л", "refLow": 130, "refHigh": 160 },
+    { "analyteId": "rbc", "value": 4.82, "unit": "10^12/л", "refLow": 4, "refHigh": 5 },
+    { "analyteId": "wbc", "value": 6.1, "unit": "10^9/л", "refLow": 4, "refHigh": 9 },
+    { "analyteId": "plt", "value": 233, "unit": "10^9/л", "refLow": 180, "refHigh": 320 },
+    { "analyteId": "hct", "value": 42.5, "unit": "%", "refLow": 40, "refHigh": 48 },
+    { "analyteId": "mcv", "value": 88.4, "unit": "фл", "refLow": 80, "refHigh": 100 },
+    { "analyteId": "esr", "value": 8, "unit": "мм/ч", "refLow": null, "refHigh": 15 },
+    { "analyteId": "glu", "value": 4.7, "unit": "ммоль/л", "refLow": 3.9, "refHigh": 6.1 },
+    { "analyteId": "crea", "value": 88, "unit": "мкмоль/л", "refLow": 62, "refHigh": 106 },
+    { "analyteId": "alt", "value": 24, "unit": "Ед/л", "refLow": 0, "refHigh": 41 },
+    { "analyteId": "ast", "value": 21, "unit": "Ед/л", "refLow": 0, "refHigh": 40 },
+    { "analyteId": "chol", "value": 5.2, "unit": "ммоль/л", "refLow": 3, "refHigh": 5.2 }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "blank-c (одинарные пробелы, без единиц, неизвестный показатель)",
+  "measurements": [
+    { "analyteId": "hgb", "value": 132, "unit": "г/л", "refLow": 130, "refHigh": 160 },
+    { "analyteId": "rbc", "value": 4.71, "unit": "10^12/л", "refLow": 4, "refHigh": 5 },
+    { "analyteId": "wbc", "value": 5.8, "unit": "10^9/л", "refLow": 4, "refHigh": 9 },
+    { "analyteId": "hct", "value": 39, "unit": "%", "refLow": 40, "refHigh": 48 },
+    { "analyteId": "mcv", "value": 91, "unit": "фл", "refLow": 80, "refHigh": 100 },
+    { "analyteId": "glu", "value": 6.3, "unit": "ммоль/л", "refLow": 3.9, "refHigh": 6.1 },
+    { "analyteId": "chol", "value": 6.1, "unit": "ммоль/л", "refLow": 3, "refHigh": 5.2 },
+    { "analyteId": "ldl", "value": 4.2, "unit": "ммоль/л", "refLow": 1.2, "refHigh": 3 },
+    { "analyteId": "hdl", "value": 1.3, "unit": "ммоль/л", "refLow": 1, "refHigh": 2.2 },
+    { "analyteId": "crea", "value": 79, "unit": "мкмоль/л", "refLow": 62, "refHigh": 106 },
+    { "analyteId": "esr", "value": 12, "unit": "мм/ч", "refLow": null, "refHigh": 15 }
+  ]
+}

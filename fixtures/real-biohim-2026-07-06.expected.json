@@ -1,0 +1,30 @@
+{
+  "name": "real-biohim-2026-07-06 (биохимия, ВОКБ, 24 показателя)",
+  "source": "projects/medcard-2026-12/incoming/blank-03-biohim-2026-07-06.png",
+  "measurements": [
+    { "analyteId": "alt", "value": 30.7, "unit": "Ед/л" },
+    { "analyteId": "ast", "value": 25, "unit": "Ед/л" },
+    { "analyteId": "glu", "value": 5.92, "unit": "ммоль/л" },
+    { "analyteId": "bil", "value": 7.07, "unit": "мкмоль/л" },
+    { "analyteId": "bil_direct", "value": 2.14, "unit": "мкмоль/л" },
+    { "analyteId": "alp", "value": 64, "unit": "Ед/л" },
+    { "analyteId": "ggt", "value": 39.6, "unit": "Ед/л" },
+    { "analyteId": "urea", "value": 5.45, "unit": "ммоль/л" },
+    { "analyteId": "crea", "value": 0.09, "unit": "мкмоль/л" },
+    { "analyteId": "tp", "value": 69.3, "unit": "г/л" },
+    { "analyteId": "chol", "value": 5.4, "unit": "ммоль/л" },
+    { "analyteId": "hdl", "value": 1.28, "unit": "ммоль/л" },
+    { "analyteId": "ldl", "value": 3.98, "unit": "ммоль/л" },
+    { "analyteId": "ai", "value": 3.2, "unit": "" },
+    { "analyteId": "tg", "value": 1.61, "unit": "ммоль/л" },
+    { "analyteId": "na", "value": 143.9, "unit": "ммоль/л" },
+    { "analyteId": "k", "value": 5, "unit": "ммоль/л" },
+    { "analyteId": "cl", "value": 105.9, "unit": "ммоль/л" },
+    { "analyteId": "ca", "value": 2.42, "unit": "ммоль/л" },
+    { "analyteId": "fe", "value": 15.2, "unit": "мкмоль/л" },
+    { "analyteId": "ferritin", "value": 97, "unit": "нг/мл" },
+    { "analyteId": "amy", "value": 44.7, "unit": "Ед/л" },
+    { "analyteId": "ua", "value": 0.43, "unit": "мкмоль/л" },
+    { "analyteId": "crp", "value": 4.8, "unit": "мг/л" }
+  ]
+}
