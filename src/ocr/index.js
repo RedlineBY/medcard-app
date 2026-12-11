@@ -126,7 +126,9 @@ registerEngine('ppocr', async (input, options = {}) => {
     el.src = dataUrl;
   });
 
-  const { ppocrRecognize } = await import('./ppocr.js');
+  // Версия в URL — чтобы после выгрузки на статический хостинг браузер не
+  // держал десять минут старый код из кэша (GitHub Pages ставит max-age=600).
+  const { ppocrRecognize } = await import('./ppocr.js?v=38');
   const result = await ppocrRecognize(image);
   return { engine: 'ppocr', text: result.text, words: result.words, confidence: null };
 });
