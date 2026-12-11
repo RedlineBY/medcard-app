@@ -10,9 +10,18 @@
 // ESM-сборка: не засоряет globalThis и тянет только wasm-бэкенд.
 // GPU-сборка: она умеет и webgpu, и wasm. Если браузер без WebGPU (старый
 // телефон), сессия создастся на wasm — код тот же, меняется только провайдер.
-const ORT_ESM = '../../node_modules/onnxruntime-web/dist/ort.webgpu.bundle.min.mjs';
-const ORT_ESM_FALLBACK = '../../node_modules/onnxruntime-web/dist/ort.wasm.bundle.min.mjs';
-const ORT_WASM_DIR = new URL('../../node_modules/onnxruntime-web/dist/', import.meta.url).href;
+//
+// Файлы лежат в vendor/ort, а не в node_modules: приложение публикуется как
+// статика (GitHub Pages), и node_modules в репозиторий не попадает. vendor/ort
+// проверяем первым, node_modules — как запасной путь для локальной разработки.
+const VENDOR_DIR = new URL('../../vendor/ort/', import.meta.url).href;
+const NODE_MODULES_DIR = new URL('../../node_modules/onnxruntime-web/dist/', import.meta.url).href;
+const ORT_CANDIDATES = [
+  { esm: `${VENDOR_DIR}ort.webgpu.bundle.min.mjs`, wasm: VENDOR_DIR },
+  { esm: `${NODE_MODULES_DIR}ort.webgpu.bundle.min.mjs`, wasm: NODE_MODULES_DIR },
+  { esm: `${VENDOR_DIR}ort.wasm.bundle.min.mjs`, wasm: VENDOR_DIR },
+  { esm: `${NODE_MODULES_DIR}ort.wasm.bundle.min.mjs`, wasm: NODE_MODULES_DIR },
+];
 // Модели по умолчанию. Набор можно переопределить: та же схема det+rec,
 // но другие файлы (например, облегчённый PP-OCRv6 tiny).
 const DEFAULT_MODELS = {
@@ -37,18 +46,21 @@ let sessions = null;
 function loadOrt() {
   if (!ortPromise) {
     ortPromise = (async () => {
-      let module;
-      try {
-        module = await import(ORT_ESM);
-      } catch {
-        module = await import(ORT_ESM_FALLBACK);
+      let lastError = null;
+      for (const candidate of ORT_CANDIDATES) {
+        try {
+          const module = await import(candidate.esm);
+          const ort = module.default ?? module;
+          ort.env.wasm.wasmPaths = candidate.wasm;
+          ort.env.wasm.numThreads = 1; // на телефоне потоки часто недоступны
+          ort.env.logLevel = 'error';
+          ort.backend = typeof navigator !== 'undefined' && navigator.gpu ? 'webgpu' : 'wasm';
+          return ort;
+        } catch (error) {
+          lastError = error;
+        }
       }
-      const ort = module.default ?? module;
-      ort.env.wasm.wasmPaths = ORT_WASM_DIR;
-      ort.env.wasm.numThreads = 1; // на телефоне потоки часто недоступны
-      ort.env.logLevel = 'error';
-      ort.backend = typeof navigator !== 'undefined' && navigator.gpu ? 'webgpu' : 'wasm';
-      return ort;
+      throw new Error(`не удалось загрузить onnxruntime-web: ${lastError?.message ?? 'нет файлов'}`);
     })();
   }
   return ortPromise;
