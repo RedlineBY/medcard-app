@@ -10,7 +10,7 @@
 // Навигация офлайн отдаётся всегда из ./index.html: браузер запрашивает «/»,
 // а кэшировали мы «./index.html», и без этого правила корень отдаёт старьё.
 
-const CACHE = 'medcard-v40';
+const CACHE = 'medcard-v42';
 const SHELL = [
   './',
   './index.html',
@@ -42,6 +42,7 @@ const SHELL = [
   './src/reminder-text.js',
   './src/report-kind.js',
   './src/license.js',
+  './src/config.js',
   './src/summary-html.js',
   './src/reminders.js',
   './src/sparkline.js',

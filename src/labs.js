@@ -18,6 +18,24 @@ export const LABS = [
     short: 'ВГЦП',
     patterns: [/ВГЦП/i, /центральная\s+поликлиник/i, /ВГЦП\s+г\.\s*Витебска/i],
   },
+  {
+    id: 'synevo',
+    name: 'Синэво',
+    short: 'Синэво',
+    patterns: [/синэво/i, /synevo/i],
+  },
+  {
+    id: 'invitro',
+    name: 'ИНВИТРО',
+    short: 'ИНВИТРО',
+    patterns: [/инвитро/i, /invitro/i],
+  },
+  {
+    id: 'nordin',
+    name: 'НОРДИН',
+    short: 'НОРДИН',
+    patterns: [/нордин/i, /nordin/i],
+  },
 ];
 
 /** Каноническая лаборатория по свободному названию или null. */

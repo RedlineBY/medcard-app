@@ -11,6 +11,7 @@ import { labOptions, normalizeLab } from './src/labs.js';
 import { formatGuess, lostCommaHint } from './src/plausible.js';
 import { detectReportKind } from './src/report-kind.js';
 import { entitlements, trialState, verifyLicense } from './src/license.js';
+import { CONFIG } from './src/config.js';
 import { formatReminder } from './src/reminder-text.js';
 import { manualMeasurement } from './src/manual.js';
 import {
@@ -179,6 +180,7 @@ async function refreshLicense() {
     trial,
     profilesCount: profiles.length,
     documentsCount: documents.length,
+    beta: CONFIG.BETA,
   });
 
   return state.ents;
@@ -186,6 +188,7 @@ async function refreshLicense() {
 
 function planText() {
   if (!state.ents) return 'Проверяю…';
+  if (state.ents.plan === 'beta') return `Бета-тест ${CONFIG.VERSION}: всё открыто`;
   if (state.ents.pro) return `Полная версия: ${state.ents.reason}`;
   if (state.ents.plan === 'trial') return `Пробный период: ${state.ents.reason.replace('пробный период: ', '')}`;
   return 'Бесплатный план: 1 профиль, 20 документов';
@@ -209,6 +212,8 @@ async function openPaywall() {
 }
 
 $('btn-open-paywall').addEventListener('click', openPaywall);
+// В бете покупка не нужна: прячем вход, чтобы не путать тестировщиков.
+if (CONFIG.BETA) $('btn-open-paywall').hidden = true;
 $('btn-paywall-back').addEventListener('click', () => show('settings'));
 
 $('btn-activate').addEventListener('click', async () => {
@@ -1001,26 +1006,51 @@ async function renderHistory() {
   $('history-empty').hidden = docs.length > 0;
   $('series-block').hidden = docs.length === 0;
 
+  // Лента по месяцам, как у конкурента: человек ищет «тот анализ в июле»,
+  // а не строку в плоском списке. Внутри месяца — от новых к старым.
   const list = $('history-docs');
   list.innerHTML = '';
+
+  const groups = new Map();
   for (const doc of docs) {
-    const card = document.createElement('button');
-    card.className = 'card button-card';
-    const found = doc.measurements.filter((m) => m.flag === 'high' || m.flag === 'low' || m.flag === 'abnormal');
-    card.innerHTML = `
-      <div>
-        <div class="title">${fmtDate(doc.measuredAt)}${doc.labId ? ` · ${escapeHtml(doc.labId)}` : ''}</div>
-        <div class="sub">показателей: ${doc.measurements.length}` +
-        `${found.length ? ` · вне референса: ${found.length}` : ''}</div>
-      </div>
-      <span class="sub">открыть →</span>`;
-    card.addEventListener('click', () => openDocument(doc.id));
-    list.append(card);
+    const month = monthLabel(doc.measuredAt);
+    if (!groups.has(month)) groups.set(month, []);
+    groups.get(month).push(doc);
+  }
+
+  for (const [month, monthDocs] of groups) {
+    const heading = document.createElement('div');
+    heading.className = 'month';
+    heading.textContent = month;
+    list.append(heading);
+
+    for (const doc of monthDocs) {
+      const card = document.createElement('button');
+      card.className = 'card button-card';
+      const found = doc.measurements.filter((m) => m.flag === 'high' || m.flag === 'low' || m.flag === 'abnormal');
+      card.innerHTML = `
+        <div>
+          <div class="title">${fmtDate(doc.measuredAt)}${doc.labId ? ` · ${escapeHtml(doc.labId)}` : ''}</div>
+          <div class="sub">показателей: ${doc.measurements.length}` +
+          `${found.length ? ` · <span class="flag high">вне нормы: ${found.length}</span>` : ' · всё в норме'}</div>
+        </div>
+        <span class="sub">→</span>`;
+      card.addEventListener('click', () => openDocument(doc.id));
+      list.append(card);
+    }
   }
 
   renderChips(docs);
   await renderReminders(docs);
   if (state.seriesAnalyte) await renderSeries(state.seriesAnalyte);
+}
+
+/** «Июль 2026» из даты документа. */
+function monthLabel(iso) {
+  const date = new Date(iso);
+  const months = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
+    'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+  return `${months[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 // ---------------------------------------------------------------- документ
@@ -1047,12 +1077,29 @@ async function openDocument(docId) {
   $('doc-edit-date').value = toDateInput(doc.measuredAt);
   $('doc-edit-lab').value = doc.labId ?? '';
 
+  // Сводка в документе: сколько всего и что вне нормы. Таблица — ниже,
+  // потому что человеку сначала нужно «насколько всё плохо», а потом детали.
+  const deviations = doc.measurements.filter((m) => m.flag === 'high' || m.flag === 'low' || m.flag === 'abnormal');
+  const summary = $('doc-summary');
+  summary.innerHTML = `
+    <div class="card doc-summary">
+      <div class="title">${doc.measurements.length} показателей</div>
+      <div class="sub">${deviations.length ? `вне нормы: ${deviations.length}` : 'все в пределах референса'}</div>
+      ${deviations.length ? `<ul class="dev-list">${deviations.slice(0, 6).map((m) => {
+        const name = BY_ID.get(m.analyteId)?.name ?? m.nameRaw;
+        const value = m.valueKind === 'qualitative' ? m.valueText : fmtValue(m.valueCanonical ?? m.valueNum, m.analyteId);
+        return `<li><span>${escapeHtml(name)}</span><b class="flag ${m.flag}">${escapeHtml(String(value))}</b></li>`;
+      }).join('')}</ul>` : ''}
+      ${deviations.length > 6 ? `<div class="sub">и ещё ${deviations.length - 6}</div>` : ''}
+    </div>`;
+
   // Фото бланка: расшифровываем только сейчас, когда документ открыт.
   const pages = await state.store.listPages(doc.id);
   const photoBox = $('doc-photos');
   photoBox.innerHTML = '';
   if (!pages.length) {
-    photoBox.innerHTML = '<span class="hint">Фото бланка нет</span>';
+    // Пустой блок не показываем: «фото нет» — это не информация, а шум.
+    photoBox.innerHTML = '';
   } else {
     for (const page of pages) {
       const img = document.createElement('img');

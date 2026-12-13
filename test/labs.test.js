@@ -18,7 +18,9 @@ test('лаборатория узнаётся по полному и корот�
 });
 
 test('неизвестная лаборатория не подменяется', () => {
-  assert.equal(normalizeLab('Синэво'), null);
+  assert.equal(normalizeLab('Поликлиника №3'), null);
+  assert.equal(normalizeLab('Синэво')?.id, 'synevo');
+  assert.equal(normalizeLab('ИНВИТРО')?.id, 'invitro');
   assert.equal(normalizeLab(''), null);
   assert.equal(normalizeLab(null), null);
 });

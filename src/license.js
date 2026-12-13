@@ -106,7 +106,19 @@ export function trialState({ startedAt, documentsCount = 0, now = new Date() }) 
  * @returns {{pro:boolean, plan:string, canOcr:boolean, canAddProfile:boolean,
  *   canAddDocument:boolean, reason:string}}
  */
-export function entitlements({ license = null, trial = null, profilesCount = 0, documentsCount = 0 }) {
+export function entitlements({ license = null, trial = null, profilesCount = 0, documentsCount = 0, beta = false }) {
+  // Бета-тест: все функции открыты, лимиты не мешают тестировщикам.
+  if (beta) {
+    return {
+      pro: true,
+      plan: 'beta',
+      canOcr: true,
+      canAddProfile: true,
+      canAddDocument: true,
+      reason: 'бета-тест: всё открыто',
+    };
+  }
+
   const pro = Boolean(license?.valid);
 
   if (pro) {
