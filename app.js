@@ -108,18 +108,35 @@ function fmtValue(value, analyteId) {
 
 // ---------------------------------------------------------------- питание
 
+let lockMode = 'login';
+
+/** Переключение «Войти / Создать хранилище» на первом экране. */
+function setLockMode(mode) {
+  lockMode = mode;
+  const register = mode === 'register';
+
+  for (const button of document.querySelectorAll('#lock-mode button')) {
+    button.classList.toggle('on', button.dataset.mode === mode);
+  }
+
+  $('passphrase2-wrap').hidden = !register;
+  $('understand-wrap').hidden = !register;
+  $('pass-label').textContent = register ? 'Придумайте фразу' : 'Парольная фраза';
+  $('passphrase').setAttribute('autocomplete', register ? 'new-password' : 'current-password');
+  $('btn-submit').textContent = register ? 'Создать хранилище' : 'Войти';
+  $('lock-hint').textContent = register
+    ? 'Запомните фразу: восстановить её нельзя даже нам.'
+    : '';
+  setError('lock-error', null);
+}
+
 async function boot() {
   state.storage = await createIdbStorage();
 
   const envelope = await state.storage.get(ENVELOPE_KEY);
-  if (envelope) {
-    $('btn-open').hidden = false;
-    $('passphrase2-wrap').hidden = true;
-    $('btn-create').hidden = true;
-    $('lock-hint').textContent = 'На этом устройстве уже есть хранилище. Введите фразу, чтобы открыть.';
-  } else {
-    $('lock-hint').textContent = 'Первый запуск: придумайте фразу и запомните её — восстановить нельзя.';
-  }
+  // Есть хранилище — по умолчанию «Войти». Нет — «Создать», но переключиться
+  // можно всегда: человек мог очистить браузер и хочет войти в старое.
+  setLockMode(envelope ? 'login' : 'register');
 
   $('doc-date').value = todayIso();
   $('lab-options').innerHTML = labOptions()
@@ -237,41 +254,57 @@ $('btn-activate').addEventListener('click', async () => {
   show('profiles');
 });
 
-async function onOpen() {
+/** Вход и создание — одна форма, режим решает, что делать. */
+async function onSubmitLock(event) {
+  event.preventDefault();
   setError('lock-error', null);
+
   const phrase = $('passphrase').value;
+  const submit = $('btn-submit');
+
+  if (lockMode === 'register') {
+    if (phrase.length < 8) {
+      setError('lock-error', 'Фраза короче 8 символов');
+      return;
+    }
+    if (phrase !== $('passphrase2').value) {
+      setError('lock-error', 'Фразы не совпадают');
+      return;
+    }
+    if (!$('understand').checked) {
+      setError('lock-error', 'Отметьте, что забытую фразу восстановить нельзя');
+      return;
+    }
+
+    submit.disabled = true;
+    try {
+      const vault = await createVault(phrase, { kdf: KDF });
+      await state.storage.set(ENVELOPE_KEY, vault.envelope);
+      $('passphrase').value = '';
+      $('passphrase2').value = '';
+      await openWithVault(vault);
+    } catch (error) {
+      setError('lock-error', error.message);
+    } finally {
+      submit.disabled = false;
+    }
+    return;
+  }
+
+  submit.disabled = true;
   try {
-    $('btn-open').disabled = true;
     const envelope = await state.storage.get(ENVELOPE_KEY);
+    if (!envelope) {
+      setError('lock-error', 'На этом устройстве хранилища нет — переключитесь на «Создать хранилище»');
+      return;
+    }
     const vault = await openVault(phrase, envelope);
     $('passphrase').value = '';
     await openWithVault(vault);
   } catch (error) {
     setError('lock-error', error.message);
   } finally {
-    $('btn-open').disabled = false;
-  }
-}
-
-async function onCreate() {
-  setError('lock-error', null);
-  const phrase = $('passphrase').value;
-  const again = $('passphrase2').value;
-  if (phrase !== again) {
-    setError('lock-error', 'Фразы не совпадают');
-    return;
-  }
-  try {
-    $('btn-create').disabled = true;
-    const vault = await createVault(phrase, { kdf: KDF });
-    await state.storage.set(ENVELOPE_KEY, vault.envelope);
-    $('passphrase').value = '';
-    $('passphrase2').value = '';
-    await openWithVault(vault);
-  } catch (error) {
-    setError('lock-error', error.message);
-  } finally {
-    $('btn-create').disabled = false;
+    submit.disabled = false;
   }
 }
 
@@ -1583,8 +1616,17 @@ $('btn-wipe').addEventListener('click', async () => {
 
 // ---------------------------------------------------------------- навигация
 
-$('btn-create').addEventListener('click', onCreate);
-$('btn-open').addEventListener('click', onOpen);
+$('lock-form').addEventListener('submit', onSubmitLock);
+$('lock-mode').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-mode]');
+  if (button) setLockMode(button.dataset.mode);
+});
+$('btn-reveal').addEventListener('click', () => {
+  const input = $('passphrase');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  $('btn-reveal').textContent = show ? 'скрыть' : 'показать';
+});
 $('btn-lock').addEventListener('click', lock);
 $('btn-settings').addEventListener('click', async () => {
   await refreshLicense();

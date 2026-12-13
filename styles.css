@@ -238,3 +238,68 @@ tr.unknown-analyte td { background: #fdeeee; }
   .chip { font-size: 13px; padding: 7px 12px; }
   .sheet { padding: 14px 12px; }
 }
+
+/* ------------------------------------------------ первый экран (вход) */
+.auth {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: calc(100dvh - 120px);
+  padding-top: 8px;
+}
+.auth-hero { text-align: center; padding: 10px 0 2px; }
+.auth-logo { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 8px 24px rgba(31,58,95,.18); }
+.auth-hero h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.5px; margin: 14px 0 6px; }
+.auth-hero .sub { max-width: 30ch; margin: 0 auto; }
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: #e9eef6;
+  border-radius: 14px;
+  padding: 4px;
+}
+.segmented button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+.segmented button.on { background: #fff; color: var(--brand); box-shadow: 0 2px 8px rgba(31,58,95,.12); }
+
+.auth-form { display: flex; flex-direction: column; gap: 14px; }
+.input-wrap { position: relative; display: flex; align-items: center; }
+.input-wrap input {
+  width: 100%;
+  min-height: 56px;
+  font-size: 17px;
+  padding: 0 96px 0 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.input-wrap input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(31,58,95,.12); }
+.reveal {
+  position: absolute;
+  right: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 600;
+}
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--muted); }
+.check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--brand); }
+.auth-submit { min-height: 54px; font-size: 17px; font-weight: 600; border-radius: 14px; margin-top: 4px; }
+.auth-note { background: #eef3f9; border-radius: 14px; padding: 12px 14px; margin-top: auto; }
+.auth-note summary { cursor: pointer; font-weight: 600; color: var(--brand); }
+.auth-note .facts { margin: 10px 0 0 18px; padding: 0; color: #2b3b4d; font-size: 14px; }
+.auth-note .facts li { margin-bottom: 6px; }
+@media (min-width: 560px) {
+  .auth { max-width: 420px; margin: 0 auto; min-height: auto; }
+}

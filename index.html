@@ -23,27 +23,55 @@
   <main id="app">
     <!-- M0: вход -->
     <section class="screen" id="screen-lock">
-      <h1>Ваша история анализов — только на этом устройстве</h1>
-      <ul class="facts">
-        <li>Данные не уходят на сервер: их некуда отправить — сервера нет.</li>
-        <li>Всё зашифровано парольной фразой. Её знаете только вы.</li>
-        <li>Забыли фразу — данные восстановить нельзя. Это не недоработка, это защита.</li>
-      </ul>
-      <label class="field">
-        <span>Парольная фраза</span>
-        <input id="passphrase" type="password" autocomplete="new-password" minlength="8"
-               placeholder="минимум 8 символов">
-      </label>
-      <label class="field" id="passphrase2-wrap">
-        <span>Повторите фразу</span>
-        <input id="passphrase2" type="password" autocomplete="new-password">
-      </label>
-      <div class="row">
-        <button class="primary" id="btn-create">Создать хранилище</button>
-        <button class="secondary" id="btn-open" hidden>Открыть</button>
+      <div class="auth">
+        <header class="auth-hero">
+          <img src="./icon-192.png" alt="" width="64" height="64" class="auth-logo">
+          <h1>Ваши анализы под рукой</h1>
+          <p class="sub">Сфотографировали бланк — получили историю. Данные остаются на телефоне.</p>
+        </header>
+
+        <div class="segmented" id="lock-mode" role="tablist">
+          <button type="button" data-mode="login" role="tab" class="on">Войти</button>
+          <button type="button" data-mode="register" role="tab">Создать</button>
+        </div>
+
+        <form id="lock-form" autocomplete="on" class="auth-form">
+          <label class="field">
+            <span id="pass-label">Парольная фраза</span>
+            <div class="input-wrap">
+              <input id="passphrase" type="password" autocomplete="current-password" minlength="8"
+                     placeholder="не короче 8 символов" enterkeyhint="go">
+              <button type="button" class="reveal" id="btn-reveal">показать</button>
+            </div>
+          </label>
+
+          <label class="field" id="passphrase2-wrap" hidden>
+            <span>Повторите фразу</span>
+            <div class="input-wrap">
+              <input id="passphrase2" type="password" autocomplete="new-password" placeholder="ещё раз">
+            </div>
+          </label>
+
+          <label class="check" id="understand-wrap" hidden>
+            <input id="understand" type="checkbox">
+            <span>Понятно, что забытую фразу восстановить нельзя</span>
+          </label>
+
+          <button class="primary block auth-submit" id="btn-submit" type="submit">Войти</button>
+        </form>
+
+        <p class="error" id="lock-error" hidden></p>
+        <p class="hint" id="lock-hint"></p>
+
+        <details class="auth-note">
+          <summary>Почему это безопасно</summary>
+          <ul class="facts">
+            <li>Сервера нет: данные физически некуда отправить.</li>
+            <li>Всё зашифровано вашей фразой — её знаете только вы.</li>
+            <li>Фраза забыта — восстановить нельзя. Это защита, а не недоработка.</li>
+          </ul>
+        </details>
       </div>
-      <p class="error" id="lock-error" hidden></p>
-      <p class="hint" id="lock-hint"></p>
     </section>
 
     <!-- M1: профили -->
