@@ -303,3 +303,18 @@ tr.unknown-analyte td { background: #fdeeee; }
 @media (min-width: 560px) {
   .auth { max-width: 420px; margin: 0 auto; min-height: auto; }
 }
+
+/* ------------------------------------------------ прививки */
+.vax { display: flex; align-items: center; gap: 10px; }
+.vax .title { font-size: 15px; }
+.vax .pill { margin-left: auto; font-size: 12px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.pill.done { background: #e8f5ee; color: #1f7a4d; }
+.pill.due { background: #fff4e5; color: #a3561a; }
+.pill.overdue { background: #fdecea; color: #b3261e; }
+.pill.upcoming { background: #eef3f9; color: #5b6472; }
+.vax.overdue { border-color: #f3c9c5; }
+.vax.due { border-color: #f0dcc2; }
+
+/* ------------------------------------------------ расшифровка */
+.meaning { margin-top: 10px; display: grid; gap: 6px; }
+.meaning p { margin: 0; font-size: 15px; }

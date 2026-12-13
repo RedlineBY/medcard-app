@@ -17,6 +17,7 @@ const PAGE = 'page:';
 // События профиля: препараты, процедуры, заметки. Нужны, чтобы видеть не только
 // «показатель снизился», но и когда начался приём — без интерпретаций.
 const EVENT = 'event:';
+const VACCINATION = 'vaccination:';
 // Настраиваемые интервалы напоминаний: { analyteId: месяцев | null }.
 const INTERVALS = 'intervals';
 
@@ -326,6 +327,51 @@ export function createStore(vault, storage) {
         out.push(event);
       }
       return out.sort((a, b) => a.startAt.localeCompare(b.startAt));
+    },
+
+    async addVaccination({ profileId, vaccineId, doneAt, series = '', clinic = '', note = '' }) {
+      if (!profileId) throw new Error('Нет профиля для прививки');
+      if (!vaccineId) throw new Error('Не указана прививка');
+      if (!doneAt || Number.isNaN(Date.parse(doneAt))) throw new Error('Нужна дата прививки');
+
+      const record = {
+        id: newId(),
+        profileId,
+        vaccineId,
+        done: true,
+        doneAt: new Date(doneAt).toISOString(),
+        series: String(series ?? '').trim(),
+        clinic: String(clinic ?? '').trim(),
+        note: String(note ?? '').trim(),
+        createdAt: nowIso(),
+        deletedAt: null,
+      };
+      const key = VACCINATION + record.id;
+      await storage.set(key, await encryptJson(vault, record, key));
+      return record;
+    },
+
+    async listVaccinations(profileId) {
+      const out = [];
+      for (const key of await storage.keys(VACCINATION)) {
+        const box = await storage.get(key);
+        if (!box) continue;
+        const record = await decryptJson(vault, box, key);
+        if (record.deletedAt) continue;
+        if (profileId && record.profileId !== profileId) continue;
+        out.push(record);
+      }
+      return out.sort((a, b) => (a.doneAt ?? '').localeCompare(b.doneAt ?? ''));
+    },
+
+    async deleteVaccination(id) {
+      const key = VACCINATION + id;
+      const box = await storage.get(key);
+      if (!box) return false;
+      const record = await decryptJson(vault, box, key);
+      record.deletedAt = nowIso();
+      await storage.set(key, await encryptJson(vault, record, key));
+      return true;
     },
 
     async deleteEvent(id) {

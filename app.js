@@ -12,6 +12,8 @@ import { formatGuess, lostCommaHint } from './src/plausible.js';
 import { detectReportKind } from './src/report-kind.js';
 import { entitlements, trialState, verifyLicense } from './src/license.js';
 import { CONFIG } from './src/config.js';
+import { BELARUS_CALENDAR, ageLabel, buildSchedule } from './src/vaccines.js';
+import { explainDocument, summaryLine } from './src/interpretation.js';
 import { formatReminder } from './src/reminder-text.js';
 import { manualMeasurement } from './src/manual.js';
 import {
@@ -1086,6 +1088,105 @@ function monthLabel(iso) {
   return `${months[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+// ---------------------------------------------------------------- прививки
+
+const VAX_STATUS_LABEL = {
+  done: 'сделано',
+  due: 'срок пришёл',
+  overdue: 'просрочено',
+  upcoming: 'ещё рано',
+};
+
+function profileBirthDate() {
+  const year = Number(state.profile?.birthYear);
+  return Number.isFinite(year) && year > 1900 ? `${year}-01-01` : null;
+}
+
+async function openVaccines() {
+  setError('vaccines-error', null);
+  const records = await state.store.listVaccinations(state.profile.id);
+  const schedule = buildSchedule({ birthDate: profileBirthDate(), records });
+
+  $('vaccines-sub').textContent = schedule.ageMonths == null
+    ? 'Укажите год рождения в профиле, чтобы видеть сроки по возрасту.'
+    : `Возраст: ${ageLabel(schedule.ageMonths)} · календарь Беларуси`;
+
+  const summary = $('vaccines-summary');
+  summary.innerHTML = `
+    <div class="card"><div class="title">${schedule.counts.done ?? 0} сделано</div><div class="sub">из ${schedule.items.length} пунктов календаря</div></div>
+    <div class="card"><div class="title">${(schedule.counts.due ?? 0) + (schedule.counts.overdue ?? 0)} требуют внимания</div><div class="sub">${schedule.counts.overdue ?? 0} просрочено</div></div>`;
+
+  const list = $('vaccines-list');
+  list.innerHTML = '';
+  const order = { overdue: 0, due: 1, upcoming: 2, done: 3 };
+  const items = [...schedule.items].sort((a, b) => (order[a.status] - order[b.status]) || (a.ageMonths - b.ageMonths));
+
+  for (const item of items) {
+    const row = document.createElement('div');
+    row.className = `card vax ${item.status}`;
+    const record = records.find((r) => r.vaccineId === item.id);
+    row.innerHTML = `
+      <div>
+        <div class="title">${escapeHtml(item.name)}</div>
+        <div class="sub">${ageLabel(item.ageMonths)}${item.note ? ' · ' + escapeHtml(item.note) : ''}${record ? ' · сделано ' + fmtDate(record.doneAt) : ''}</div>
+      </div>
+      <span class="pill ${item.status}">${VAX_STATUS_LABEL[item.status]}</span>`;
+    if (record) {
+      const del = document.createElement('button');
+      del.className = 'ghost';
+      del.textContent = '×';
+      del.title = 'Удалить запись';
+      del.addEventListener('click', async () => {
+        await state.store.deleteVaccination(record.id);
+        await openVaccines();
+      });
+      row.append(del);
+    } else if (item.status !== 'upcoming') {
+      const mark = document.createElement('button');
+      mark.className = 'secondary';
+      mark.textContent = 'Отметить';
+      mark.addEventListener('click', async () => {
+        await state.store.addVaccination({ profileId: state.profile.id, vaccineId: item.id, doneAt: todayIso() });
+        await openVaccines();
+      });
+      row.append(mark);
+    }
+    list.append(row);
+  }
+
+  const select = $('vaccine-id');
+  if (!select.options.length) {
+    select.innerHTML = BELARUS_CALENDAR
+      .map((item) => `<option value="${item.id}">${escapeHtml(item.name)} — ${ageLabel(item.ageMonths)}</option>`)
+      .join('');
+    $('vaccine-date').value = todayIso();
+  }
+
+  show('vaccines');
+}
+
+$('btn-vaccines').addEventListener('click', openVaccines);
+$('btn-vaccines-back').addEventListener('click', () => show('history'));
+
+$('form-vaccination').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  setError('vaccines-error', null);
+  try {
+    await state.store.addVaccination({
+      profileId: state.profile.id,
+      vaccineId: $('vaccine-id').value,
+      doneAt: $('vaccine-date').value,
+      series: $('vaccine-series').value,
+      clinic: $('vaccine-clinic').value,
+    });
+    $('vaccine-series').value = '';
+    $('vaccine-clinic').value = '';
+    await openVaccines();
+  } catch (error) {
+    setError('vaccines-error', error.message);
+  }
+});
+
 // ---------------------------------------------------------------- документ
 
 async function openDocument(docId) {
@@ -1124,6 +1225,10 @@ async function openDocument(docId) {
         return `<li><span>${escapeHtml(name)}</span><b class="flag ${m.flag}">${escapeHtml(String(value))}</b></li>`;
       }).join('')}</ul>` : ''}
       ${deviations.length > 6 ? `<div class="sub">и ещё ${deviations.length - 6}</div>` : ''}
+      <div class="meaning">
+        <p>${escapeHtml(summaryLine(explainDocument(doc.measurements)))}</p>
+        ${explainDocument(doc.measurements).deviations.slice(0, 4).map((item) => `<p class="sub">${escapeHtml(item.text)}</p>`).join('')}
+      </div>
     </div>`;
 
   // Фото бланка: расшифровываем только сейчас, когда документ открыт.

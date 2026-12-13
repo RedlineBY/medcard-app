@@ -236,11 +236,46 @@
       </div>
       <div class="row">
         <button class="primary" id="btn-add-doc">Добавить анализы</button>
+        <button class="secondary" id="btn-vaccines">Прививки</button>
         <button class="secondary" id="btn-events">События</button>
         <button class="secondary" id="btn-open-summary">Сводка врачу</button>
         <button class="ghost" id="btn-to-profiles">Сменить профиль</button>
       </div>
+
     </section>
+
+      <!-- Прививки: календарь РБ и отметки -->
+      <section class="screen" id="screen-vaccines" hidden>
+        <h2>Прививки</h2>
+        <p class="hint" id="vaccines-sub"></p>
+        <div id="vaccines-summary" class="cards"></div>
+        <div id="vaccines-list"></div>
+
+        <h3>Добавить запись</h3>
+        <form class="card" id="form-vaccination">
+          <label class="field">
+            <span>Прививка</span>
+            <select id="vaccine-id" required></select>
+          </label>
+          <label class="field">
+            <span>Дата</span>
+            <input id="vaccine-date" type="date" required>
+          </label>
+          <label class="field">
+            <span>Серия вакцины — необязательно</span>
+            <input id="vaccine-series" maxlength="40" placeholder="например, 1234АВ">
+          </label>
+          <label class="field">
+            <span>Клиника — необязательно</span>
+            <input id="vaccine-clinic" maxlength="60">
+          </label>
+          <button class="primary" type="submit">Сохранить</button>
+          <p class="error" id="vaccines-error" hidden></p>
+        </form>
+        <div class="row">
+          <button class="ghost" id="btn-vaccines-back">Назад</button>
+        </div>
+      </section>
 
     <!-- M4c: события профиля -->
     <section class="screen" id="screen-events" hidden>
