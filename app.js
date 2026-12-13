@@ -1075,6 +1075,7 @@ async function renderHistory() {
     }
   }
 
+  await renderVaccinesWidget();
   renderChips(docs);
   await renderReminders(docs);
   if (state.seriesAnalyte) await renderSeries(state.seriesAnalyte);
@@ -1086,6 +1087,33 @@ function monthLabel(iso) {
   const months = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
     'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
   return `${months[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+/** Блок прививок на главном: что просрочено и что скоро по календарю. */
+async function renderVaccinesWidget() {
+  const box = $('vaccines-widget');
+  box.innerHTML = '';
+  if (!state.profile) return;
+
+  const records = await state.store.listVaccinations(state.profile.id);
+  const schedule = buildSchedule({ birthDate: profileBirthDate(), records });
+  const overdue = schedule.items.filter((item) => item.status === 'overdue');
+  const next = schedule.items.find((item) => item.status === 'due');
+
+  const problems = overdue.length + (next ? 1 : 0);
+  const card = document.createElement('button');
+  card.className = 'card button-card';
+  card.innerHTML = `
+    <div>
+      <div class="title">Прививки</div>
+      <div class="sub">${problems
+        ? `${overdue.length ? `просрочено: ${overdue.length}` : ''}${overdue.length && next ? ' · ' : ''}${next ? `пора: ${escapeHtml(next.short)}` : ''}`
+        : `сделано ${schedule.counts.done ?? 0} из ${schedule.items.length}`}</div>
+    </div>
+    <span class="sub">→</span>`;
+  card.addEventListener('click', openVaccines);
+  box.append(card);
+  box.hidden = false;
 }
 
 // ---------------------------------------------------------------- прививки
