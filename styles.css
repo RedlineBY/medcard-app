@@ -79,8 +79,18 @@ button, .button-like {
   min-height: 44px;
 }
 
-button.primary { background: var(--brand); color: #fff; }
-button.primary:hover { background: var(--brand-2); }
+/* Кнопка-метка для выбора файла: ведёт себя как кнопка, но это <label>. */
+.button-like {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  user-select: none;
+}
+
+button.primary, .button-like.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+button.primary:hover, .button-like.primary:hover { background: var(--brand-2); border-color: var(--brand-2); }
 button.secondary, .button-like { background: #fff; border-color: var(--line); color: var(--brand); }
 button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 button.danger { background: #fff; border-color: var(--bad); color: var(--bad); }

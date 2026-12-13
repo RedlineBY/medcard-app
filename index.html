@@ -80,10 +80,19 @@
         <span>Текст бланка — вставьте или распознайте фото</span>
         <textarea id="doc-text" rows="10" placeholder="Гемоглобин  145  г/л  130 - 160&#10;Глюкоза  4,7  ммоль/л  3,9 - 6,1"></textarea>
       </label>
-      <label class="field">
-        <span>Фото бланка — сохранится в зашифрованном виде</span>
-        <input id="doc-photo" type="file" accept="image/*" capture="environment" multiple>
-      </label>
+      <div class="field">
+        <span>Фото бланка</span>
+        <div class="row">
+          <label class="button-like primary" for="doc-photo-camera">
+            Сфотографировать
+            <input id="doc-photo-camera" type="file" accept="image/*" capture="environment" hidden>
+          </label>
+          <label class="button-like secondary" for="doc-photo-gallery">
+            Из галереи
+            <input id="doc-photo-gallery" type="file" accept="image/*" multiple hidden>
+          </label>
+        </div>
+      </div>
       <div id="photo-preview" class="chips"></div>
       <p class="hint">Сфотографируйте бланк — оригинал останется в документе, даже если показатели введены вручную.</p>
       <details class="tips">

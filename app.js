@@ -761,9 +761,11 @@ $('photo-view-close').addEventListener('click', () => {
   $('photo-view-img').src = '';
 });
 
-$('doc-photo').addEventListener('change', async (event) => {
+// Два разных входа: камера и галерея. Раньше стоял один input с capture,
+// и на телефоне он открывал ТОЛЬКО камеру — выбрать готовый снимок было нельзя.
+async function addPhotoFiles(fileList) {
   setError('add-error', null);
-  const files = [...(event.target.files ?? [])];
+  const files = [...(fileList ?? [])];
   for (const file of files) {
     try {
       photos.push(await fileToPhoto(file));
@@ -771,9 +773,17 @@ $('doc-photo').addEventListener('change', async (event) => {
       setError('add-error', `Не удалось прочитать файл ${file.name}`);
     }
   }
-  event.target.value = '';
   renderPhotoPreviews();
-});
+}
+
+for (const id of ['doc-photo-camera', 'doc-photo-gallery']) {
+  const input = $(id);
+  if (!input) continue;
+  input.addEventListener('change', async (event) => {
+    await addPhotoFiles(event.target.files);
+    event.target.value = '';
+  });
+}
 
 /** Прикрепить накопленные фото к сохранённому документу. */
 async function attachPhotos(documentId) {
