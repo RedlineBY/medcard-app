@@ -10,6 +10,7 @@ import { applyValueEdit } from './src/edit.js';
 import { labOptions, normalizeLab } from './src/labs.js';
 import { formatGuess, lostCommaHint } from './src/plausible.js';
 import { detectReportKind } from './src/report-kind.js';
+import { entitlements, trialState, verifyLicense } from './src/license.js';
 import { formatReminder } from './src/reminder-text.js';
 import { manualMeasurement } from './src/manual.js';
 import {
@@ -44,6 +45,9 @@ const state = {
   summaryPeriod: '12',
   docId: null,
   editingDocId: null,
+  license: null,
+  trial: null,
+  ents: null,
   aliases: [],
   aliasMap: null,
   events: [],
@@ -135,9 +139,98 @@ async function openWithVault(vault) {
   state.aliasMap = buildAliasMap(state.aliases);
   state.intervals = await state.store.getIntervals();
   state.events = await state.store.listEvents();
+  await refreshLicense();
   await renderProfiles();
   show('profiles');
 }
+
+// ---------------------------------------------------------------- лицензия
+//
+// Код покупки проверяется офлайн по подписи Ed25519 (см. src/license.js).
+// Пробный период стартует при первом запуске: 14 дней или 20 документов.
+// При истечении человек НЕ теряет данные — только добавление нового и OCR.
+
+const LICENSE_KEY = 'medcard:license';
+const TRIAL_KEY = 'medcard:trial-start';
+
+async function refreshLicense() {
+  const code = localStorage.getItem(LICENSE_KEY) ?? '';
+  let license = null;
+
+  if (code) {
+    const verified = await verifyLicense(code);
+    if (verified.valid) license = verified;
+  }
+
+  let startedAt = localStorage.getItem(TRIAL_KEY);
+  if (!startedAt) {
+    startedAt = new Date().toISOString();
+    localStorage.setItem(TRIAL_KEY, startedAt);
+  }
+
+  const profiles = await state.store.listProfiles();
+  const documents = await state.store.listDocuments();
+  const trial = trialState({ startedAt, documentsCount: documents.length });
+
+  state.license = license;
+  state.trial = trial;
+  state.ents = entitlements({
+    license,
+    trial,
+    profilesCount: profiles.length,
+    documentsCount: documents.length,
+  });
+
+  return state.ents;
+}
+
+function planText() {
+  if (!state.ents) return 'Проверяю…';
+  if (state.ents.pro) return `Полная версия: ${state.ents.reason}`;
+  if (state.ents.plan === 'trial') return `Пробный период: ${state.ents.reason.replace('пробный период: ', '')}`;
+  return 'Бесплатный план: 1 профиль, 20 документов';
+}
+
+async function openPaywall() {
+  setError('paywall-error', null);
+  $('license-code').value = localStorage.getItem(LICENSE_KEY) ?? '';
+  await refreshLicense();
+
+  const status = [];
+  status.push(planText());
+  if (!state.ents?.pro) status.push('В пробном периоде доступно всё, дальше — по лимитам.');
+  $('paywall-status').textContent = status.join(' · ');
+
+  $('license-info').textContent = state.license
+    ? `Активен код: ${state.license.plan === 'subscription' ? `подписка до ${state.license.until}` : 'навсегда'}${state.license.name ? ` · ${state.license.name}` : ''}`
+    : 'Кода пока нет.';
+
+  show('paywall');
+}
+
+$('btn-open-paywall').addEventListener('click', openPaywall);
+$('btn-paywall-back').addEventListener('click', () => show('settings'));
+
+$('btn-activate').addEventListener('click', async () => {
+  setError('paywall-error', null);
+  const code = $('license-code').value.trim();
+  if (!code) {
+    setError('paywall-error', 'Вставьте код лицензии');
+    return;
+  }
+
+  const result = await verifyLicense(code);
+  if (!result.valid) {
+    setError('paywall-error', `Код не подошёл: ${result.reason}`);
+    return;
+  }
+
+  localStorage.setItem(LICENSE_KEY, code);
+  await refreshLicense();
+  await renderProfiles();
+  $('plan-status').textContent = planText();
+  show('profiles');
+});
 
 async function onOpen() {
   setError('lock-error', null);
@@ -201,6 +294,20 @@ async function renderProfiles() {
   const list = $('profile-list');
   list.innerHTML = '';
 
+  // Лимит бесплатного плана: форма добавления прячется, но существующие профили
+  // и их данные остаются доступны — человек не теряет ничего, что уже ввёл.
+  const canAdd = state.ents ? state.ents.canAddProfile : true;
+  $('form-profile').hidden = !canAdd;
+  if (!canAdd) {
+    const upsell = document.createElement('div');
+    upsell.className = 'card';
+    upsell.innerHTML = '<div class="title">Профили сверх лимита</div>'
+      + '<div class="sub">В бесплатном плане один профиль. Полная версия снимает ограничение.</div>'
+      + '<div class="row"><button class="secondary" data-buy>Полная версия</button></div>';
+    upsell.querySelector('[data-buy]').addEventListener('click', openPaywall);
+    list.append(upsell);
+  }
+
   if (!state.profiles.length) {
     const empty = document.createElement('div');
     empty.className = 'card';
@@ -263,7 +370,15 @@ $('form-profile').addEventListener('submit', async (event) => {
 
 // ---------------------------------------------------------------- добавление
 
-$('btn-add-doc').addEventListener('click', () => {
+$('btn-add-doc').addEventListener('click', async () => {
+  await refreshLicense();
+  if (!state.ents?.canAddDocument) {
+    setError('add-error', null);
+    await openPaywall();
+    $('paywall-status').textContent = 'Достигнут лимит бесплатного плана. Оформите полную версию — данные никуда не денутся.';
+    return;
+  }
+
   $('add-profile-name').textContent = `Профиль: ${state.profile?.label ?? ''}`;
   $('doc-text').value = '';
   $('doc-date').value = todayIso();
@@ -321,6 +436,12 @@ $('btn-parse').addEventListener('click', () => {
 // несколько секунд, и пользователь должен понимать, что идёт работа.
 $('btn-ocr').addEventListener('click', async () => {
   setError('add-error', null);
+  await refreshLicense();
+  if (!state.ents?.canOcr) {
+    await openPaywall();
+    $('paywall-status').textContent = 'Распознавание фото входит в полную версию. Текст и ручной ввод остаются бесплатными.';
+    return;
+  }
   if (!photos.length) {
     setError('add-error', 'Сначала добавьте фото бланка');
     return;
@@ -1418,7 +1539,11 @@ $('btn-wipe').addEventListener('click', async () => {
 $('btn-create').addEventListener('click', onCreate);
 $('btn-open').addEventListener('click', onOpen);
 $('btn-lock').addEventListener('click', lock);
-$('btn-settings').addEventListener('click', () => show('settings'));
+$('btn-settings').addEventListener('click', async () => {
+  await refreshLicense();
+  $('plan-status').textContent = planText();
+  show('settings');
+});
 $('btn-back').addEventListener('click', () => (state.profile ? show('history') : show('profiles')));
 $('btn-cancel-add').addEventListener('click', () => show('history'));
 $('btn-cancel-review').addEventListener('click', () => {

@@ -305,6 +305,43 @@
     </section>
 
     <!-- M7: настройки -->
+    <!-- Покупка -->
+    <section class="screen" id="screen-paywall" hidden>
+      <h2>Полная версия</h2>
+      <p class="hint" id="paywall-status"></p>
+
+      <div class="cards">
+        <div class="card">
+          <div class="title">Месяц</div>
+          <div class="sub">199 ₽ · 7,30 BYN</div>
+        </div>
+        <div class="card">
+          <div class="title">Год</div>
+          <div class="sub">1 490 ₽ · 54,67 BYN · выгоднее на 37%</div>
+        </div>
+        <div class="card">
+          <div class="title">Навсегда</div>
+          <div class="sub">2 990 ₽ · 109,70 BYN · без продлений</div>
+        </div>
+      </div>
+
+      <p class="hint">
+        Оплата появится вместе с магазином приложений. Пока код лицензии выдаётся напрямую —
+        введите его ниже.
+      </p>
+
+      <label class="field">
+        <span>Код лицензии</span>
+        <textarea id="license-code" rows="3" placeholder="вставьте код"></textarea>
+      </label>
+      <div class="row">
+        <button class="primary" id="btn-activate">Активировать</button>
+        <button class="ghost" id="btn-paywall-back">Назад</button>
+      </div>
+      <p class="error" id="paywall-error" hidden></p>
+      <p class="hint" id="license-info"></p>
+    </section>
+
     <section class="screen" id="screen-settings" hidden>
       <h2>Настройки</h2>
       <h3>Резервная копия</h3>
@@ -329,6 +366,11 @@
           <button class="primary" id="btn-restore">Восстановить</button>
           <button class="ghost" id="btn-restore-cancel">Отмена</button>
         </div>
+      </div>
+      <h3>Полная версия</h3>
+      <p class="hint" id="plan-status">Проверяю…</p>
+      <div class="row">
+        <button class="secondary" id="btn-open-paywall">Купить или активировать код</button>
       </div>
       <h3>Проверка на этом устройстве</h3>
       <p class="hint">
