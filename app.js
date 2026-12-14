@@ -1902,3 +1902,62 @@ function renderKindFilter(allDocs) {
   }
   box.hidden = allDocs.length === 0;
 }
+
+// ---------------------------------------------------------------- копия на экране входа
+//
+// Если хранилище исчезло (очистили данные браузера, сменили устройство),
+// восстановление изнутри настроек недоступно — туда не войти. Поэтому вход из
+// копии живёт прямо на первом экране.
+
+let lockBackup = null;
+
+$('btn-lock-import').addEventListener('click', () => $('lock-import-file').click());
+
+$('lock-import-file').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  setError('lock-error', null);
+  try {
+    lockBackup = { name: file.name, text: await file.text() };
+    $('lock-restore-name').textContent = `Файл: ${file.name}`;
+    $('lock-restore-phrase').value = '';
+    $('lock-restore-block').hidden = false;
+    $('lock-restore-phrase').focus();
+  } catch (error) {
+    setError('lock-error', error.message);
+  }
+});
+
+$('btn-lock-restore-cancel').addEventListener('click', () => {
+  lockBackup = null;
+  $('lock-restore-block').hidden = true;
+  $('lock-restore-phrase').value = '';
+});
+
+$('btn-lock-restore').addEventListener('click', async () => {
+  setError('lock-error', null);
+  if (!lockBackup) return;
+  const phrase = $('lock-restore-phrase').value;
+  if (!phrase) {
+    setError('lock-error', 'Введите фразу от копии');
+    return;
+  }
+
+  try {
+    const { vault, items } = await importBackup(phrase, lockBackup.text);
+
+    await state.storage.clear();
+    await state.storage.set(ENVELOPE_KEY, vault.envelope);
+    for (const item of items) {
+      await state.storage.set(item.key, await encryptForCurrent(vault, item));
+    }
+
+    lockBackup = null;
+    $('lock-restore-block').hidden = true;
+    $('lock-restore-phrase').value = '';
+    await openWithVault(vault);
+  } catch (error) {
+    setError('lock-error', error.message);
+  }
+});

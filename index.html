@@ -63,6 +63,23 @@
         <p class="error" id="lock-error" hidden></p>
         <p class="hint" id="lock-hint"></p>
 
+        <div id="lock-restore">
+          <p class="hint">Хранилища нет или оно с другого устройства? Восстановите историю из зашифрованной копии.</p>
+          <input id="lock-import-file" type="file" accept="application/json,.json" hidden>
+          <button class="secondary block" id="btn-lock-import">Восстановить из копии</button>
+          <div id="lock-restore-block" hidden>
+            <p class="hint" id="lock-restore-name"></p>
+            <label class="field">
+              <span>Фраза от копии</span>
+              <input id="lock-restore-phrase" type="password" autocomplete="off">
+            </label>
+            <div class="row">
+              <button class="primary" id="btn-lock-restore" type="button">Восстановить</button>
+              <button class="ghost" id="btn-lock-restore-cancel" type="button">Отмена</button>
+            </div>
+          </div>
+        </div>
+
         <details class="auth-note">
           <summary>Почему это безопасно</summary>
           <ul class="facts">
