@@ -15,6 +15,7 @@ import { CONFIG } from './src/config.js';
 import { BELARUS_CALENDAR, ageLabel, buildSchedule } from './src/vaccines.js';
 import { explainDocument, summaryLine } from './src/interpretation.js';
 import { DOC_KINDS, needsMeasurements, kindName, kindShort } from './src/doc-kind.js';
+import { BLOOD_GROUPS, RH, normalizeSos, sosIsFilled, sosLines, sosText } from './src/sos.js';
 import { filterDocuments, filterSummary } from './src/doc-search.js';
 import { formatReminder } from './src/reminder-text.js';
 import { manualMeasurement } from './src/manual.js';
@@ -1993,4 +1994,74 @@ $('btn-lock-restore').addEventListener('click', async () => {
 $('doc-search').addEventListener('input', async (event) => {
   state.searchQuery = event.target.value;
   await renderHistory();
+});
+
+// ---------------------------------------------------------------- SOS-карточка
+
+async function openSos() {
+  setError('sos-error', null);
+  const saved = await state.store.getSos(state.profile.id);
+  const sos = normalizeSos(saved ?? {});
+
+  $('sos-profile').textContent = `Профиль: ${state.profile?.label ?? ''}`;
+
+  if ($('sos-blood').options.length === 1) {
+    for (const group of BLOOD_GROUPS) $('sos-blood').add(new Option(group, group));
+    for (const rh of RH) $('sos-rh').add(new Option(rh, rh));
+  }
+
+  $('sos-blood').value = sos.blood;
+  $('sos-rh').value = sos.rh;
+  $('sos-allergies').value = sos.allergies;
+  $('sos-conditions').value = sos.conditions;
+  $('sos-medications').value = sos.medications;
+  $('sos-contact-name').value = sos.contactName;
+  $('sos-contact-phone').value = sos.contactPhone;
+  $('sos-note').value = sos.note;
+
+  const lines = sosLines(sos);
+  $('sos-card').innerHTML = lines.length
+    ? `<div class="card sos-card">
+        <div class="sos-head">SOS</div>
+        ${lines.map((line) => `<div class="sos-row"><span class="sub">${escapeHtml(line.label)}</span><b>${escapeHtml(line.value)}</b></div>`).join('')}
+      </div>`
+    : '<div class="card sos-card"><div class="sub">Карточка пустая. Заполните — и она появится здесь в один тап.</div></div>';
+
+  show('sos');
+}
+
+$('btn-sos').addEventListener('click', openSos);
+$('btn-sos-back').addEventListener('click', () => show('history'));
+
+$('form-sos').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  setError('sos-error', null);
+  try {
+    const sos = normalizeSos({
+      blood: $('sos-blood').value,
+      rh: $('sos-rh').value,
+      allergies: $('sos-allergies').value,
+      conditions: $('sos-conditions').value,
+      medications: $('sos-medications').value,
+      contactName: $('sos-contact-name').value,
+      contactPhone: $('sos-contact-phone').value,
+      note: $('sos-note').value,
+    });
+    await state.store.saveSos(state.profile.id, sos);
+    await openSos();
+  } catch (error) {
+    setError('sos-error', error.message);
+  }
+});
+
+$('btn-sos-copy').addEventListener('click', async () => {
+  const saved = await state.store.getSos(state.profile.id);
+  const body = sosText(normalizeSos(saved ?? {}));
+  try {
+    await navigator.clipboard.writeText(body);
+    $('btn-sos-copy').textContent = 'Скопировано';
+    setTimeout(() => { $('btn-sos-copy').textContent = 'Скопировать текст'; }, 2000);
+  } catch {
+    setError('sos-error', body);
+  }
 });

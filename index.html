@@ -262,6 +262,7 @@
       <div class="row">
         <button class="primary" id="btn-add-doc">Добавить анализы</button>
         <button class="secondary" id="btn-vaccines">Прививки</button>
+        <button class="secondary danger" id="btn-sos">SOS</button>
         <button class="secondary" id="btn-events">События</button>
         <button class="secondary" id="btn-open-summary">Сводка врачу</button>
         <button class="ghost" id="btn-to-profiles">Сменить профиль</button>
@@ -301,6 +302,54 @@
           <button class="ghost" id="btn-vaccines-back">Назад</button>
         </div>
       </section>
+
+    <!-- SOS-карточка для экстренного показа -->
+    <section class="screen" id="screen-sos" hidden>
+      <h2>SOS-карточка</h2>
+      <p class="hint" id="sos-profile"></p>
+      <div id="sos-card"></div>
+      <div class="row">
+        <button class="secondary" id="btn-sos-copy">Скопировать текст</button>
+        <button class="ghost" id="btn-sos-back">Назад</button>
+      </div>
+      <h3>Заполнить</h3>
+      <form id="form-sos">
+        <label class="field">
+          <span>Группа крови</span>
+          <select id="sos-blood"><option value="">не указана</option></select>
+        </label>
+        <label class="field">
+          <span>Резус</span>
+          <select id="sos-rh"><option value="">не знаю</option></select>
+        </label>
+        <label class="field">
+          <span>Аллергии</span>
+          <input id="sos-allergies" maxlength="300" placeholder="пенициллин, пыльца">
+        </label>
+        <label class="field">
+          <span>Хронические состояния</span>
+          <input id="sos-conditions" maxlength="300" placeholder="подагра, гипертония">
+        </label>
+        <label class="field">
+          <span>Принимаю препараты</span>
+          <input id="sos-medications" maxlength="300" placeholder="аллопуринол 100 мг">
+        </label>
+        <label class="field">
+          <span>Экстренный контакт</span>
+          <input id="sos-contact-name" maxlength="80" placeholder="Ольга, жена">
+        </label>
+        <label class="field">
+          <span>Телефон</span>
+          <input id="sos-contact-phone" maxlength="40" inputmode="tel" placeholder="+375 29">
+        </label>
+        <label class="field">
+          <span>Заметка</span>
+          <input id="sos-note" maxlength="500" placeholder="кардиостимулятор, донорская карта">
+        </label>
+        <button class="primary" type="submit">Сохранить</button>
+        <p class="error" id="sos-error" hidden></p>
+      </form>
+    </section>
 
     <!-- M4c: события профиля -->
     <section class="screen" id="screen-events" hidden>

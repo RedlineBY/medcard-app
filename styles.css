@@ -323,3 +323,8 @@ tr.unknown-analyte td { background: #fdeeee; }
 .search-field { margin-bottom: 6px; }
 .star { font-size: 20px; line-height: 1; color: var(--muted); padding: 4px 6px; min-width: 36px; text-align: center; }
 .star.on { color: #c8891a; }
+
+/* ------------------------------------------------ SOS-карточка */
+.sos-card { border-left: 4px solid var(--bad); }
+.sos-head { font-size: 12px; letter-spacing: .12em; color: var(--bad); font-weight: 700; margin-bottom: 4px; }
+.sos-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }

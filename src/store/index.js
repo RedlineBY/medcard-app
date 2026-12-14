@@ -18,6 +18,7 @@ const PAGE = 'page:';
 // «показатель снизился», но и когда начался приём — без интерпретаций.
 const EVENT = 'event:';
 const VACCINATION = 'vaccination:';
+const SOS = 'sos:';
 // Настраиваемые интервалы напоминаний: { analyteId: месяцев | null }.
 const INTERVALS = 'intervals';
 
@@ -301,6 +302,28 @@ export function createStore(vault, storage) {
      * Событие профиля: препарат, процедура или заметка.
      * startAt/endAt — даты, а не моменты: приём препарата меряется днями.
      */
+    async getSos(profileId) {
+      if (!profileId) return null;
+      const key = SOS + profileId;
+      const box = await storage.get(key);
+      if (!box) return null;
+      const record = await decryptJson(vault, box, key);
+      return record.deletedAt ? null : record;
+    },
+
+    async saveSos(profileId, data = {}) {
+      if (!profileId) throw new Error('Нет профиля для SOS-карточки');
+      const key = SOS + profileId;
+      const record = {
+        profileId,
+        ...data,
+        updatedAt: nowIso(),
+        deletedAt: null,
+      };
+      await storage.set(key, await encryptJson(vault, record, key));
+      return record;
+    },
+
     async addEvent({ profileId, kind = 'drug', title, dose = '', startAt, endAt = null, note = '' }) {
       if (!profileId) throw new Error('Нет профиля для события');
       if (typeof title !== 'string' || !title.trim()) throw new Error('У события должно быть название');
