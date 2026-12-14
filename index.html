@@ -267,6 +267,7 @@
       <div class="row">
         <button class="primary" id="btn-add-doc">Добавить анализы</button>
         <button class="secondary" id="btn-vaccines">Прививки</button>
+        <button class="secondary" id="btn-meds">Лекарства</button>
         <button class="secondary danger" id="btn-sos">SOS</button>
         <button class="secondary" id="btn-events">События</button>
         <button class="secondary" id="btn-open-summary">Сводка врачу</button>
@@ -357,6 +358,36 @@
     </section>
 
     <!-- M4c: события профиля -->
+    <section class="screen" id="screen-meds" hidden>
+      <h2>Лекарства</h2>
+      <p class="hint">Только то, что вы отметили сами. Приложение не оценивает назначения.</p>
+      <div id="meds-summary" class="cards"></div>
+      <div id="meds-list"></div>
+      <h3>Добавить препарат</h3>
+      <form class="card" id="form-med">
+        <label class="field">
+          <span>Название</span>
+          <input id="med-title" required maxlength="80" placeholder="Аденурик">
+        </label>
+        <label class="field">
+          <span>Доза — необязательно</span>
+          <input id="med-dose" maxlength="40" placeholder="100 мг">
+        </label>
+        <label class="field">
+          <span>Дата начала</span>
+          <input id="med-start" type="date" required>
+        </label>
+        <label class="field">
+          <span>Дата окончания — если уже знаете</span>
+          <input id="med-end" type="date">
+        </label>
+        <button class="primary" type="submit">Сохранить</button>
+        <p class="error" id="med-error" hidden></p>
+      </form>
+      <div class="row">
+        <button class="ghost" id="btn-meds-back">Назад</button>
+      </div>
+    </section>
     <section class="screen" id="screen-events" hidden>
       <h2>События: препараты и заметки</h2>
       <p class="hint">

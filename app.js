@@ -16,6 +16,7 @@ import { BELARUS_CALENDAR, ageLabel, buildSchedule } from './src/vaccines.js';
 import { explainDocument, summaryLine } from './src/interpretation.js';
 import { DOC_KINDS, needsMeasurements, kindName, kindShort } from './src/doc-kind.js';
 import { BLOOD_GROUPS, RH, normalizeSos, sosIsFilled, sosLines, sosText } from './src/sos.js';
+import { courseLine, groupCourses } from './src/meds.js';
 import { filterDocuments, filterSummary } from './src/doc-search.js';
 import { answer as assistantAnswer } from './src/assistant.js';
 import { formatReminder } from './src/reminder-text.js';
@@ -2131,4 +2132,82 @@ $('btn-summary-html').addEventListener('click', () => {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
+
+// ---------------------------------------------------------------- лекарства
+
+async function openMeds() {
+  setError('med-error', null);
+  const events = await state.store.listEvents(state.profile.id);
+  const groups = groupCourses(events);
+
+  $('meds-summary').innerHTML = `
+    <div class="card"><div class="title">${groups.active.length} принимаю сейчас</div><div class="sub">${groups.finished.length ? `завершено: ${groups.finished.length}` : 'завершённых нет'}</div></div>`;
+
+  const box = $('meds-list');
+  box.innerHTML = '';
+
+  const section = (title, list) => {
+    if (!list.length) return;
+    const h = document.createElement('h3');
+    h.textContent = title;
+    box.append(h);
+    for (const event of list) {
+      const card = document.createElement('div');
+      card.className = 'card button-card';
+      card.innerHTML = `
+        <div>
+          <div class="title">${escapeHtml(event.title)}${event.dose ? ` · ${escapeHtml(event.dose)}` : ''}</div>
+          <div class="sub">${escapeHtml(courseLine(event))}</div>
+        </div>`;
+      const del = document.createElement('button');
+      del.className = 'ghost';
+      del.textContent = '×';
+      del.title = 'Убрать из списка';
+      del.addEventListener('click', async () => {
+        await state.store.deleteEvent(event.id);
+        await openMeds();
+      });
+      card.append(del);
+      box.append(card);
+    }
+  };
+
+  section('Принимаю сейчас', groups.active);
+  section('Запланировано', groups.planned);
+  section('Завершено', groups.finished);
+
+  if (!groups.active.length && !groups.planned.length && !groups.finished.length) {
+    box.innerHTML = '<div class="card"><div class="sub">Лекарств пока нет. Добавьте препарат — даты появятся и под графиком динамики.</div></div>';
+  }
+
+  if (!$('med-start').value) $('med-start').value = todayIso();
+  show('meds');
+}
+
+$('btn-meds').addEventListener('click', openMeds);
+$('btn-meds-back').addEventListener('click', async () => {
+  await renderHistory();
+  show('history');
+});
+
+$('form-med').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  setError('med-error', null);
+  try {
+    await state.store.addEvent({
+      profileId: state.profile.id,
+      kind: 'drug',
+      title: $('med-title').value,
+      dose: $('med-dose').value,
+      startAt: $('med-start').value,
+      endAt: $('med-end').value || null,
+    });
+    $('med-title').value = '';
+    $('med-dose').value = '';
+    $('med-end').value = '';
+    await openMeds();
+  } catch (error) {
+    setError('med-error', error.message);
+  }
 });
