@@ -328,3 +328,23 @@ tr.unknown-analyte td { background: #fdeeee; }
 .sos-card { border-left: 4px solid var(--bad); }
 .sos-head { font-size: 12px; letter-spacing: .12em; color: var(--bad); font-weight: 700; margin-bottom: 4px; }
 .sos-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }
+
+/* ------------------------------------------------ календарь здоровья */
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.cal-head b { font-size: 17px; }
+.cal-head button { min-height: 40px; min-width: 44px; padding: 0 12px; font-size: 20px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 12px; }
+.cal-wd { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0; }
+.cal-day {
+  position: relative; min-height: 46px; padding: 4px 0; border-radius: 10px; border: 1px solid transparent;
+  background: #fff; font: inherit; font-size: 15px; color: #16202b; cursor: pointer;
+}
+.cal-day.out { color: #b6c0cc; background: transparent; }
+.cal-day.today { border-color: var(--brand); font-weight: 700; }
+.cal-day.sel { background: var(--brand); color: #fff; }
+.cal-day.sel .cal-dot { background: #fff; }
+.cal-dot { position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--brand); }
+.cal-item { padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.cal-item.med { color: #2c5282; }
+.cal-item.test { color: #a3561a; }
+.cal-item.vaccine { color: #1f7a4d; }

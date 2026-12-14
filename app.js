@@ -17,6 +17,7 @@ import { explainDocument, summaryLine } from './src/interpretation.js';
 import { DOC_KINDS, needsMeasurements, kindName, kindShort } from './src/doc-kind.js';
 import { BLOOD_GROUPS, RH, normalizeSos, sosIsFilled, sosLines, sosText } from './src/sos.js';
 import { courseLine, groupCourses } from './src/meds.js';
+import { calendarItems, groupByDate, monthGrid, monthTitle } from './src/calendar.js';
 import { filterDocuments, filterSummary } from './src/doc-search.js';
 import { answer as assistantAnswer } from './src/assistant.js';
 import { formatReminder } from './src/reminder-text.js';
@@ -2210,4 +2211,88 @@ $('form-med').addEventListener('submit', async (event) => {
   } catch (error) {
     setError('med-error', error.message);
   }
+});
+
+// ---------------------------------------------------------------- календарь здоровья
+
+const calState = { year: null, month: null, selected: null, items: [] };
+
+async function openCalendar(y = null, m = null) {
+  const now = new Date();
+  calState.year = y ?? now.getFullYear();
+  calState.month = m ?? now.getMonth();
+  if (y === null) calState.selected = null;
+
+  const [events, docs, vaccinations] = await Promise.all([
+    state.store.listEvents(state.profile.id),
+    state.store.listDocuments(state.profile.id),
+    state.store.listVaccinations(state.profile.id),
+  ]);
+
+  calState.items = calendarItems({
+    events,
+    intervals: state.intervals ?? {},
+    docs,
+    vaccinations,
+    vaccineCalendar: BELARUS_CALENDAR,
+    birthDate: profileBirthDate(),
+  });
+
+  renderCalendar();
+  show('calendar');
+}
+
+function renderCalendar() {
+  $('cal-title').textContent = monthTitle(calState.year, calState.month);
+  const grouped = groupByDate(calState.items);
+  const grid = $('cal-grid');
+  grid.innerHTML = '';
+
+  for (const label of ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-wd';
+    cell.textContent = label;
+    grid.append(cell);
+  }
+
+  for (const week of monthGrid(calState.year, calState.month)) {
+    for (const day of week) {
+      const cell = document.createElement('button');
+      cell.className = 'cal-day'
+        + (day.inMonth ? '' : ' out')
+        + (day.isToday ? ' today' : '')
+        + (day.date === calState.selected ? ' sel' : '');
+      cell.innerHTML = `<span>${day.day}</span>${grouped.has(day.date) ? '<i class="cal-dot"></i>' : ''}`;
+      cell.addEventListener('click', () => {
+        calState.selected = day.date;
+        renderCalendar();
+      });
+      grid.append(cell);
+    }
+  }
+
+  const dayBox = $('cal-day');
+  const selected = calState.selected;
+  if (!selected) {
+    dayBox.innerHTML = '<div class="card"><div class="sub">Выберите день — покажу, что на него приходится.</div></div>';
+    return;
+  }
+  const list = grouped.get(selected) ?? [];
+  dayBox.innerHTML = list.length
+    ? `<div class="card"><div class="title">${fmtDate(selected)}</div>${list.map((item) => `<div class="cal-item ${item.kind}">${escapeHtml(item.title)}</div>`).join('')}</div>`
+    : `<div class="card"><div class="sub">${fmtDate(selected)} — ничего не запланировано</div></div>`;
+}
+
+$('btn-calendar').addEventListener('click', () => openCalendar());
+$('btn-calendar-back').addEventListener('click', async () => {
+  await renderHistory();
+  show('history');
+});
+$('cal-prev').addEventListener('click', () => {
+  const prev = new Date(calState.year, calState.month - 1, 1);
+  openCalendar(prev.getFullYear(), prev.getMonth());
+});
+$('cal-next').addEventListener('click', () => {
+  const next = new Date(calState.year, calState.month + 1, 1);
+  openCalendar(next.getFullYear(), next.getMonth());
 });

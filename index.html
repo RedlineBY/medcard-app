@@ -268,6 +268,7 @@
         <button class="primary" id="btn-add-doc">Добавить анализы</button>
         <button class="secondary" id="btn-vaccines">Прививки</button>
         <button class="secondary" id="btn-meds">Лекарства</button>
+        <button class="secondary" id="btn-calendar">Календарь</button>
         <button class="secondary danger" id="btn-sos">SOS</button>
         <button class="secondary" id="btn-events">События</button>
         <button class="secondary" id="btn-open-summary">Сводка врачу</button>
@@ -358,6 +359,20 @@
     </section>
 
     <!-- M4c: события профиля -->
+    <section class="screen" id="screen-calendar" hidden>
+      <h2>Календарь здоровья</h2>
+      <p class="hint">Приёмы препаратов, пересдачи и сроки прививок — из ваших данных.</p>
+      <div class="cal-head">
+        <button class="secondary" id="cal-prev" aria-label="Предыдущий месяц">‹</button>
+        <b id="cal-title"></b>
+        <button class="secondary" id="cal-next" aria-label="Следующий месяц">›</button>
+      </div>
+      <div id="cal-grid" class="cal-grid"></div>
+      <div id="cal-day"></div>
+      <div class="row">
+        <button class="ghost" id="btn-calendar-back">Назад</button>
+      </div>
+    </section>
     <section class="screen" id="screen-meds" hidden>
       <h2>Лекарства</h2>
       <p class="hint">Только то, что вы отметили сами. Приложение не оценивает назначения.</p>
