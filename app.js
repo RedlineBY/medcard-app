@@ -15,6 +15,7 @@ import { CONFIG } from './src/config.js';
 import { BELARUS_CALENDAR, ageLabel, buildSchedule } from './src/vaccines.js';
 import { explainDocument, summaryLine } from './src/interpretation.js';
 import { DOC_KINDS, needsMeasurements, kindName, kindShort } from './src/doc-kind.js';
+import { filterDocuments, filterSummary } from './src/doc-search.js';
 import { formatReminder } from './src/reminder-text.js';
 import { manualMeasurement } from './src/manual.js';
 import {
@@ -50,6 +51,8 @@ const state = {
   docId: null,
   editingDocId: null,
   docKindFilter: 'all',
+  searchQuery: '',
+  favoritesOnly: false,
   license: null,
   trial: null,
   ents: null,
@@ -1046,12 +1049,17 @@ $('series-interval').addEventListener('change', async () => {
 async function renderHistory() {
   const allDocs = await state.store.listDocuments(state.profile.id);
   renderKindFilter(allDocs);
-  const docs = state.docKindFilter === 'all'
-    ? allDocs
-    : allDocs.filter((doc) => (doc.kind ?? 'analysis') === state.docKindFilter);
+  const docs = filterDocuments(allDocs, {
+    query: state.searchQuery,
+    kind: state.docKindFilter,
+    favoritesOnly: state.favoritesOnly,
+  });
   $('history-empty').hidden = allDocs.length > 0;
+  $('history-empty').textContent = allDocs.length
+    ? `${filterSummary(allDocs.length, docs.length)}. Измените запрос или сбросьте фильтры.`
+    : 'Пока пусто. Добавьте первый бланк — это займёт минуту.';
   // При фильтре «Заключения» графики анализов не показываем — они не про этот раздел.
-  $('series-block').hidden = docs.length === 0 || state.docKindFilter !== 'all';
+  $('series-block').hidden = docs.length === 0 || state.docKindFilter !== 'all' || Boolean(state.searchQuery) || state.favoritesOnly;
 
   // Лента по месяцам, как у конкурента: человек ищет «тот анализ в июле»,
   // а не строку в плоском списке. Внутри месяца — от новых к старым.
@@ -1072,8 +1080,10 @@ async function renderHistory() {
     list.append(heading);
 
     for (const doc of monthDocs) {
-      const card = document.createElement('button');
+      const card = document.createElement('div');
       card.className = 'card button-card';
+      card.setAttribute('role', 'button');
+      card.tabIndex = 0;
       const kind = doc.kind ?? 'analysis';
       const found = doc.measurements.filter((m) => m.flag === 'high' || m.flag === 'low' || m.flag === 'abnormal');
       const line = kind === 'analysis'
@@ -1085,8 +1095,14 @@ async function renderHistory() {
           <div class="title">${fmtDate(doc.measuredAt)}${doc.labId ? ` · ${escapeHtml(doc.labId)}` : ''}</div>
           <div class="sub">${line}</div>
         </div>
+        <span class="star ${doc.favorite ? 'on' : ''}" role="button" aria-label="В избранное">${doc.favorite ? '★' : '☆'}</span>
         <span class="sub">→</span>`;
       card.addEventListener('click', () => openDocument(doc.id));
+      card.querySelector('.star').addEventListener('click', async (event) => {
+        event.stopPropagation();
+        await state.store.updateDocument(doc.id, { favorite: !doc.favorite });
+        await renderHistory();
+      });
       list.append(card);
     }
   }
@@ -1900,6 +1916,17 @@ function renderKindFilter(allDocs) {
     const count = counts.get(kind.id) ?? 0;
     if (count) add(kind.id, kind.short, count);
   }
+
+  // Избранное — не тип, а отдельная метка, поэтому чип добавляется своим флагом.
+  const favorites = allDocs.filter((doc) => doc.favorite).length;
+  const favChip = document.createElement('button');
+  favChip.className = 'chip' + (state.favoritesOnly ? ' on' : '');
+  favChip.textContent = '★ Избранное' + (favorites ? ' · ' + favorites : '');
+  favChip.addEventListener('click', async () => {
+    state.favoritesOnly = !state.favoritesOnly;
+    await renderHistory();
+  });
+  box.append(favChip);
   box.hidden = allDocs.length === 0;
 }
 
@@ -1960,4 +1987,10 @@ $('btn-lock-restore').addEventListener('click', async () => {
   } catch (error) {
     setError('lock-error', error.message);
   }
+});
+
+// Поиск по истории: перерисовываем на каждый ввод — документов десятки.
+$('doc-search').addEventListener('input', async (event) => {
+  state.searchQuery = event.target.value;
+  await renderHistory();
 });

@@ -318,3 +318,8 @@ tr.unknown-analyte td { background: #fdeeee; }
 /* ------------------------------------------------ расшифровка */
 .meaning { margin-top: 10px; display: grid; gap: 6px; }
 .meaning p { margin: 0; font-size: 15px; }
+
+/* ------------------------------------------------ поиск и избранное */
+.search-field { margin-bottom: 6px; }
+.star { font-size: 20px; line-height: 1; color: var(--muted); padding: 4px 6px; min-width: 36px; text-align: center; }
+.star.on { color: #c8891a; }

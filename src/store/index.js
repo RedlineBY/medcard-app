@@ -100,7 +100,7 @@ export function createStore(vault, storage) {
       return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     },
 
-    async addDocument({ profileId, measuredAt, labId = null, note = '', measurements, kind = 'analysis' }) {
+    async addDocument({ profileId, measuredAt, labId = null, note = '', measurements, kind = 'analysis', favorite = false }) {
       assertDocumentInput({ profileId, measuredAt, measurements, kind });
       const document = {
         id: newId(),
@@ -110,6 +110,7 @@ export function createStore(vault, storage) {
         labId,
         note,
         kind,
+        favorite: Boolean(favorite),
         deletedAt: null,
         measurements: (measurements ?? []).map(normalizeMeasurement),
       };
@@ -171,6 +172,9 @@ export function createStore(vault, storage) {
       }
       if (patch.note !== undefined) {
         doc.note = String(patch.note ?? '').slice(0, 500);
+      }
+      if (patch.favorite !== undefined) {
+        doc.favorite = Boolean(patch.favorite);
       }
       if (Array.isArray(patch.measurements)) {
         if (!patch.measurements.length) throw new Error('В документе должен остаться хотя бы один показатель');
