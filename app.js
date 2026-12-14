@@ -1050,7 +1050,8 @@ async function renderHistory() {
     ? allDocs
     : allDocs.filter((doc) => (doc.kind ?? 'analysis') === state.docKindFilter);
   $('history-empty').hidden = allDocs.length > 0;
-  $('series-block').hidden = docs.length === 0;
+  // При фильтре «Заключения» графики анализов не показываем — они не про этот раздел.
+  $('series-block').hidden = docs.length === 0 || state.docKindFilter !== 'all';
 
   // Лента по месяцам, как у конкурента: человек ищет «тот анализ в июле»,
   // а не строку в плоском списке. Внутри месяца — от новых к старым.
