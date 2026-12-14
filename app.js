@@ -1701,8 +1701,18 @@ $('btn-selftest').addEventListener('click', async () => {
   button.disabled = true;
   out.textContent = 'Проверяю…';
 
+  // Страховка на случай, когда загрузка модуля движка зависает (офлайн без кэша):
+  // через 45 секунд пользователь получает понятное сообщение, а не бесконечное «Проверяю…».
+  const watchdog = setTimeout(() => {
+    if (out.textContent === 'Проверяю…') {
+      out.textContent = 'Движок не ответил за 45 секунд — вероятно, нет сети для первой загрузки (~40 МБ). Подключитесь к интернету и нажмите снова.';
+      button.disabled = false;
+    }
+  }, 45000);
+
   if (!navigator.onLine && !(await ocrAssetsCached())) {
     out.textContent = 'Нет сети, а движок распознавания ещё не скачан. Подключитесь к интернету один раз и нажмите снова — дальше распознавание работает офлайн.';
+    clearTimeout(watchdog);
     button.disabled = false;
     return;
   }
@@ -1742,6 +1752,7 @@ $('btn-selftest').addEventListener('click', async () => {
   } catch (error) {
     out.textContent = `Не удалось: ${error.message}`;
   } finally {
+    clearTimeout(watchdog);
     button.disabled = false;
   }
 });
