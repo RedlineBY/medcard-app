@@ -88,6 +88,7 @@
             <li>Фраза забыта — восстановить нельзя. Это защита, а не недоработка.</li>
           </ul>
         </details>
+        <p class="hint" id="auth-version"></p>
       </div>
     </section>
 
@@ -562,6 +563,25 @@
       <div class="row">
         <button class="secondary" id="btn-open-paywall">Купить или активировать код</button>
       </div>
+      <h3>Приватность</h3>
+      <p class="hint">
+        Сервера нет: анализы, документы и фото остаются на этом устройстве в зашифрованном виде.
+        Аналитики, рекламы и трекеров нет.
+      </p>
+      <div class="card">
+        <div class="title" id="privacy-count">Внешних запросов: считаю…</div>
+        <div class="sub" id="privacy-detail"></div>
+      </div>
+      <h3>Установить на телефон</h3>
+      <details class="tips">
+        <summary>Как поставить иконку на главный экран</summary>
+        <ul>
+          <li><strong>Android, Chrome:</strong> меню ⋮ → «Установить приложение» (или «Добавить на главный экран»).</li>
+          <li><strong>iPhone, Safari:</strong> кнопка «Поделиться» → «На экран „Домой“».</li>
+          <li>После установки приложение открывается с иконки и работает офлайн.</li>
+          <li id="install-state"></li>
+        </ul>
+      </details>
       <h3>Проверка на этом устройстве</h3>
       <p class="hint">
         Показывает, какой движок распознавания работает (GPU или CPU), и сколько времени

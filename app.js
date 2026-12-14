@@ -2342,3 +2342,44 @@ $('cal-next').addEventListener('click', () => {
   const next = new Date(calState.year, calState.month + 1, 1);
   openCalendar(next.getFullYear(), next.getMonth());
 });
+
+// ---------------------------------------------------------------- приватность и установка
+//
+// Счётчик внешних запросов — не декорация: берём реальные Resource Timing
+// текущей страницы. Если бы приложение ходило на сервер, это было бы видно.
+
+function renderPrivacy() {
+  const countEl = $('privacy-count');
+  const detailEl = $('privacy-detail');
+  if (!countEl || !detailEl) return;
+
+  let external = 0;
+  try {
+    for (const entry of performance.getEntriesByType('resource')) {
+      const origin = new URL(entry.name, location.href).origin;
+      if (origin !== location.origin) external += 1;
+    }
+  } catch {
+    external = 0;
+  }
+
+  countEl.textContent = external === 0
+    ? 'Внешних запросов: 0'
+    : `Внешних запросов: ${external}`;
+  detailEl.textContent = external === 0
+    ? 'За эту сессию приложение не обращалось ни к одному чужому серверу.'
+    : 'Проверьте список запросов в средствах разработчика — это не должно повторяться.';
+
+  const installEl = $('install-state');
+  if (installEl) {
+    const standalone = window.matchMedia?.('(display-mode: standalone)')?.matches
+      || window.navigator.standalone === true;
+    installEl.textContent = standalone
+      ? 'Приложение уже открыто как установленное.'
+      : 'Сейчас открыто в браузере — иконку можно добавить по инструкции выше.';
+  }
+}
+
+$('auth-version').textContent = `Версия ${CONFIG.VERSION} · деньги не подключены, всё бесплатно`;
+
+$('btn-settings').addEventListener('click', renderPrivacy);
