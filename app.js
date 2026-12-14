@@ -498,6 +498,14 @@ $('btn-ocr').addEventListener('click', async () => {
     $('paywall-status').textContent = 'Распознавание фото входит в полную версию. Текст и ручной ввод остаются бесплатными.';
     return;
   }
+
+  // Офлайн без скачанной модели распознавание молча висело бы «Проверяю…»:
+  // движок и модели (~40 МБ) берутся из сети при первом запуске.
+  if (!navigator.onLine && !(await ocrAssetsCached())) {
+    setError('add-error', 'Нет сети, а движок распознавания ещё не скачан. Подключитесь к интернету один раз — дальше распознавание работает офлайн.');
+    return;
+  }
+
   if (!photos.length) {
     setError('add-error', 'Сначала добавьте фото бланка');
     return;
@@ -1671,11 +1679,33 @@ function renderSummarySheet() {
 
 // Самопроверка: какой движок поднялся и сколько стоит распознавание.
 // Нужна, чтобы на телефоне можно было получить цифры без консоли разработчика.
+/**
+ * Скачаны ли движок распознавания и модели в кэш service worker.
+ * Нужно, чтобы офлайн не ждать впустую: без кэша движок не загрузится.
+ */
+async function ocrAssetsCached() {
+  if (!('caches' in window)) return true;
+  try {
+    const det = await caches.match(new URL('./models/ppocr_det.onnx', location.href).href);
+    const rec = await caches.match(new URL('./models/ppocr_rec_cyrillic.onnx', location.href).href);
+    const ort = await caches.match(new URL('./vendor/ort/ort.webgpu.bundle.min.mjs', location.href).href);
+    return Boolean(det && rec && ort);
+  } catch {
+    return true;
+  }
+}
+
 $('btn-selftest').addEventListener('click', async () => {
   const out = $('selftest-result');
   const button = $('btn-selftest');
   button.disabled = true;
   out.textContent = 'Проверяю…';
+
+  if (!navigator.onLine && !(await ocrAssetsCached())) {
+    out.textContent = 'Нет сети, а движок распознавания ещё не скачан. Подключитесь к интернету один раз и нажмите снова — дальше распознавание работает офлайн.';
+    button.disabled = false;
+    return;
+  }
 
   try {
     const canvas = document.createElement('canvas');
@@ -1691,7 +1721,12 @@ $('btn-selftest').addEventListener('click', async () => {
 
     const { recognize } = await import('./src/ocr/index.js');
     const started = Date.now();
-    const ocr = await recognize({ dataUrl: canvas.toDataURL('image/png') }, { engine: 'ppocr' });
+    const ocr = await Promise.race([
+      recognize({ dataUrl: canvas.toDataURL('image/png') }, { engine: 'ppocr' }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error(
+        'за 60 секунд движок не ответил — видимо, нет сети для первой загрузки (~40 МБ)',
+      )), 60000)),
+    ]);
     const seconds = Math.round((Date.now() - started) / 100) / 10;
 
     const { layoutWords } = await import('./src/layout.js');
