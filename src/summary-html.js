@@ -5,6 +5,8 @@
 // Печать — способ отдать данные без сервера: PDF собирается браузером, ничего
 // не уходит в сеть, а файл остаётся у пользователя (ТЗ §11).
 
+import { sosLines } from './sos.js';
+
 const FLAG_TEXT = { normal: 'норма', high: 'выше', low: 'ниже', abnormal: 'вне нормы', unknown: '—' };
 const TREND_TEXT = { up: 'рост', down: 'снижение', flat: 'без изменений' };
 
@@ -73,6 +75,18 @@ export function summaryMarkup(summary) {
       : ' — по настоящее'} · ${escapeHtml(event.title)}${event.dose ? `, ${escapeHtml(event.dose)}` : ''}</li>`).join('')}</ul>`
     : '';
 
+  // Прививки и SOS — рядом с препаратами: врач видит их на одном листе.
+  const vaccinations = (summary.vaccinations ?? []).length
+    ? `<h3>Прививки (по записям пользователя)</h3>
+       <ul>` + summary.vaccinations.map((item) => `<li>` + fmtDate(item.doneAt) + (item.series ? ' · серия ' + escapeHtml(item.series) : '') + (item.clinic ? ' · ' + escapeHtml(item.clinic) : '') + ' — ' + escapeHtml(item.name) + '</li>').join('') + '</ul>'
+    : '';
+
+  const sosRows = sosLines(summary.sos);
+  const sos = sosRows.length
+    ? `<h3>SOS-карточка (по словам пользователя)</h3>
+       <table><tbody>` + sosRows.map((line) => `<tr><td>` + escapeHtml(line.label) + '</td><td>' + escapeHtml(line.value) + '</td></tr>').join('') + '</tbody></table>'
+    : '';
+
   return `
     <h1>Сводка анализов · ${escapeHtml(summary.profile.label)}</h1>
     <p class="meta">Период: ${period} · сформировано ${fmtDate(summary.generatedAt)}</p>
@@ -87,6 +101,8 @@ export function summaryMarkup(summary) {
       <tbody>${analytes}</tbody>
     </table>
     ${events}
+    ${vaccinations}
+    ${sos}
     <h3>Исходные документы</h3>
     <ul>${documents}</ul>
     <div class="disclaimer">
@@ -97,6 +113,18 @@ export function summaryMarkup(summary) {
 
 /** Самостоятельная страница для печати в PDF (без оболочки приложения). */
 export function summaryDocument(summary) {
+  // Прививки и SOS — рядом с препаратами: врач видит их на одном листе.
+  const vaccinations = (summary.vaccinations ?? []).length
+    ? `<h3>Прививки (по записям пользователя)</h3>
+       <ul>` + summary.vaccinations.map((item) => `<li>` + fmtDate(item.doneAt) + (item.series ? ' · серия ' + escapeHtml(item.series) : '') + (item.clinic ? ' · ' + escapeHtml(item.clinic) : '') + ' — ' + escapeHtml(item.name) + '</li>').join('') + '</ul>'
+    : '';
+
+  const sosRows = sosLines(summary.sos);
+  const sos = sosRows.length
+    ? `<h3>SOS-карточка (по словам пользователя)</h3>
+       <table><tbody>` + sosRows.map((line) => `<tr><td>` + escapeHtml(line.label) + '</td><td>' + escapeHtml(line.value) + '</td></tr>').join('') + '</tbody></table>'
+    : '';
+
   return `<!doctype html>
 <html lang="ru">
 <head>

@@ -32,7 +32,7 @@ import { buildChart } from './src/chart.js';
 import { createStore } from './src/store/index.js';
 import { createIdbStorage } from './src/store/idb.js';
 import { buildSummary, summaryIsEmpty } from './src/summary.js';
-import { summaryMarkup } from './src/summary-html.js';
+import { summaryDocument, summaryMarkup } from './src/summary-html.js';
 
 // Браузерный KDF: WebCrypto не умеет ни scrypt, ни Argon2id без WASM.
 // PBKDF2-SHA256 на 600 000 итераций — осознанный компромисс до libsodium.
@@ -50,6 +50,8 @@ const state = {
   summaryDocs: [],
   summarySelected: null,
   summaryPeriod: '12',
+  summaryVaccinations: [],
+  summarySos: null,
   docId: null,
   editingDocId: null,
   docKindFilter: 'all',
@@ -1576,6 +1578,17 @@ async function renderReminders(documents) {
 async function openSummary() {
   state.summaryDocs = await state.store.listDocuments(state.profile.id);
   state.summarySelected = null; // «все показатели» пока пользователь не снял галочки
+
+  // Прививки и SOS — в отчёт: врачу удобно видеть их на том же листе.
+  const vax = await state.store.listVaccinations(state.profile.id);
+  const names = new Map(BELARUS_CALENDAR.map((item) => [item.id, item.name]));
+  state.summaryVaccinations = vax.map((record) => ({
+    name: names.get(record.vaccineId) ?? record.vaccineId,
+    doneAt: record.doneAt,
+    series: record.series,
+    clinic: record.clinic,
+  }));
+  state.summarySos = await state.store.getSos(state.profile.id);
   $('summary-period').value = state.summaryPeriod;
   renderSummaryControls();
   renderSummarySheet();
@@ -1634,9 +1647,12 @@ function renderSummarySheet() {
     events: state.events,
     from: summaryFromDate(),
     analyteIds: selected && selected.length ? selected : null,
+    vaccinations: state.summaryVaccinations,
+    sos: state.summarySos,
   });
 
   const sheet = $('summary-sheet');
+  state.summaryCurrent = summary;
   if (summaryIsEmpty(summary)) {
     sheet.innerHTML = `<h1>Сводка анализов · ${escapeHtml(state.profile.label)}</h1>
       <p class="meta">За выбранный период данных нет.</p>
@@ -2100,3 +2116,19 @@ async function renderAskBlock() {
     box.append(chip);
   }
 }
+
+// Самостоятельный HTML для отправки: печатается в PDF из любого браузера,
+// открывается даже без нашего приложения.
+$('btn-summary-html').addEventListener('click', () => {
+  if (!state.summaryCurrent) return;
+  const html = summaryDocument(state.summaryCurrent);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `medcard-сводка-${todayIso()}.html`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+});

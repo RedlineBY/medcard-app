@@ -40,7 +40,7 @@ function refText(point) {
  * @param {string} [input.to]
  * @param {string[]} [input.analyteIds] — какие показатели включать (по умолчанию все)
  */
-export function buildSummary({ profile, documents, events = [], from = null, to = null, analyteIds = null }) {
+export function buildSummary({ profile, documents, events = [], from = null, to = null, analyteIds = null, vaccinations = [], sos = null }) {
   const docs = (documents ?? [])
     .filter((doc) => !doc.deletedAt && inRange(doc.measuredAt, from, to))
     .sort((a, b) => a.measuredAt.localeCompare(b.measuredAt));
@@ -132,6 +132,9 @@ export function buildSummary({ profile, documents, events = [], from = null, to 
         startAt: event.startAt,
         endAt: event.endAt ?? null,
       })),
+    // Прививки и SOS-карточка — не показатели, но врачу их удобно видеть в отчёте.
+    vaccinations: vaccinations ?? [],
+    sos: sos ?? null,
     generatedAt: new Date().toISOString(),
   };
 }
