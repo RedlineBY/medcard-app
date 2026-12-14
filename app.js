@@ -17,6 +17,7 @@ import { explainDocument, summaryLine } from './src/interpretation.js';
 import { DOC_KINDS, needsMeasurements, kindName, kindShort } from './src/doc-kind.js';
 import { BLOOD_GROUPS, RH, normalizeSos, sosIsFilled, sosLines, sosText } from './src/sos.js';
 import { filterDocuments, filterSummary } from './src/doc-search.js';
+import { answer as assistantAnswer } from './src/assistant.js';
 import { formatReminder } from './src/reminder-text.js';
 import { manualMeasurement } from './src/manual.js';
 import {
@@ -1050,6 +1051,8 @@ $('series-interval').addEventListener('change', async () => {
 async function renderHistory() {
   const allDocs = await state.store.listDocuments(state.profile.id);
   renderKindFilter(allDocs);
+  await renderAskBlock();
+  $('ask-block').hidden = allDocs.length === 0;
   const docs = filterDocuments(allDocs, {
     query: state.searchQuery,
     kind: state.docKindFilter,
@@ -2065,3 +2068,35 @@ $('btn-sos-copy').addEventListener('click', async () => {
     setError('sos-error', body);
   }
 });
+
+// ---------------------------------------------------------------- «Спросить у истории»
+//
+// Без чата и без слова «ИИ»: четыре готовых вопроса, ответ — по сохранённым
+// данным. Свободного ввода нет намеренно: вопрос «не по шаблону» превращался
+// бы в «не понял», и это хуже, чем отсутствие чата.
+
+const ASK_QUESTIONS = [
+  ['Что вне нормы', 'что вне нормы'],
+  ['Что изменилось', 'что изменилось'],
+  ['Что пора пересдать', 'что пора пересдать'],
+  ['Что я сдаю чаще', 'какие показатели я сдаю чаще всего'],
+];
+
+async function renderAskBlock() {
+  const box = $('ask-chips');
+  box.innerHTML = '';
+  for (const [label, query] of ASK_QUESTIONS) {
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.textContent = label;
+    chip.addEventListener('click', async () => {
+      const docs = await state.store.listDocuments(state.profile.id);
+      const text = assistantAnswer(query, { docs, intervals: state.intervals ?? {} });
+      const box = $('ask-answer');
+      box.hidden = false;
+      box.innerHTML = `<div class="sub" style="margin-bottom:6px">${label}</div><div>${escapeHtml(text)}</div>`;
+      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+    box.append(chip);
+  }
+}
