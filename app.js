@@ -14,6 +14,7 @@ import { entitlements, trialState, verifyLicense } from './src/license.js';
 import { CONFIG } from './src/config.js';
 import { BELARUS_CALENDAR, ageLabel, buildSchedule } from './src/vaccines.js';
 import { explainDocument, summaryLine } from './src/interpretation.js';
+import { DOC_KINDS, needsMeasurements, kindName, kindShort } from './src/doc-kind.js';
 import { formatReminder } from './src/reminder-text.js';
 import { manualMeasurement } from './src/manual.js';
 import {
@@ -48,6 +49,7 @@ const state = {
   summaryPeriod: '12',
   docId: null,
   editingDocId: null,
+  docKindFilter: 'all',
   license: null,
   trial: null,
   ents: null,
@@ -420,6 +422,11 @@ $('btn-add-doc').addEventListener('click', async () => {
   }
 
   $('add-profile-name').textContent = `Профиль: ${state.profile?.label ?? ''}`;
+  if (!$('doc-kind').options.length) {
+    $('doc-kind').innerHTML = DOC_KINDS.map((k) => `<option value="${k.id}">${k.name}</option>`).join('');
+  }
+  $('doc-kind').value = 'analysis';
+  applyDocKind();
   $('doc-text').value = '';
   $('doc-date').value = todayIso();
   setError('add-error', null);
@@ -1037,8 +1044,12 @@ $('series-interval').addEventListener('change', async () => {
 // ---------------------------------------------------------------- история
 
 async function renderHistory() {
-  const docs = await state.store.listDocuments(state.profile.id);
-  $('history-empty').hidden = docs.length > 0;
+  const allDocs = await state.store.listDocuments(state.profile.id);
+  renderKindFilter(allDocs);
+  const docs = state.docKindFilter === 'all'
+    ? allDocs
+    : allDocs.filter((doc) => (doc.kind ?? 'analysis') === state.docKindFilter);
+  $('history-empty').hidden = allDocs.length > 0;
   $('series-block').hidden = docs.length === 0;
 
   // Лента по месяцам, как у конкурента: человек ищет «тот анализ в июле»,
@@ -1062,12 +1073,16 @@ async function renderHistory() {
     for (const doc of monthDocs) {
       const card = document.createElement('button');
       card.className = 'card button-card';
+      const kind = doc.kind ?? 'analysis';
       const found = doc.measurements.filter((m) => m.flag === 'high' || m.flag === 'low' || m.flag === 'abnormal');
+      const line = kind === 'analysis'
+        ? `показателей: ${doc.measurements.length}` +
+          (found.length ? ` · <span class="flag high">вне нормы: ${found.length}</span>` : ' · всё в норме')
+        : escapeHtml(kindName(kind)) + (doc.note ? ' · ' + escapeHtml(doc.note.slice(0, 50)) : '');
       card.innerHTML = `
         <div>
           <div class="title">${fmtDate(doc.measuredAt)}${doc.labId ? ` · ${escapeHtml(doc.labId)}` : ''}</div>
-          <div class="sub">показателей: ${doc.measurements.length}` +
-          `${found.length ? ` · <span class="flag high">вне нормы: ${found.length}</span>` : ' · всё в норме'}</div>
+          <div class="sub">${line}</div>
         </div>
         <span class="sub">→</span>`;
       card.addEventListener('click', () => openDocument(doc.id));
@@ -1226,9 +1241,12 @@ async function openDocument(docId) {
   state.docId = doc.id;
 
   $('doc-title').textContent = fmtDate(doc.measuredAt);
+  const docKind = doc.kind ?? 'analysis';
+  // Заключение, снимок или рецепт: показателей нет, но текст и фото — есть.
+  const hasMeasurements = docKind === 'analysis' && doc.measurements.length > 0;
   $('doc-sub').textContent = [
     doc.labId,
-    `показателей: ${doc.measurements.length}`,
+    docKind !== 'analysis' ? kindName(docKind) : `показателей: ${doc.measurements.length}`,
     `внесён ${fmtDate(doc.recordedAt)}`,
     doc.updatedAt ? `исправлен ${fmtDate(doc.updatedAt)}` : null,
   ].filter(Boolean).join(' · ');
@@ -1243,7 +1261,9 @@ async function openDocument(docId) {
   // потому что человеку сначала нужно «насколько всё плохо», а потом детали.
   const deviations = doc.measurements.filter((m) => m.flag === 'high' || m.flag === 'low' || m.flag === 'abnormal');
   const summary = $('doc-summary');
-  summary.innerHTML = `
+  summary.innerHTML = !hasMeasurements && docKind !== 'analysis'
+    ? `<div class="card doc-summary"><div class="sub">${escapeHtml(doc.note || 'Текста и описания нет')}</div></div>`
+    : `
     <div class="card doc-summary">
       <div class="title">${doc.measurements.length} показателей</div>
       <div class="sub">${deviations.length ? `вне нормы: ${deviations.length}` : 'все в пределах референса'}</div>
@@ -1277,6 +1297,7 @@ async function openDocument(docId) {
     }
   }
 
+  $('doc-table').closest('.table-wrap').hidden = docKind !== 'analysis';
   const tbody = $('doc-table').querySelector('tbody');
   tbody.innerHTML = '';
   for (const m of doc.measurements) {
@@ -1807,3 +1828,76 @@ $('summary-period').addEventListener('change', () => {
 });
 
 boot();
+
+// ---------------------------------------------------------------- типы документов
+
+/** Поля формы зависят от типа: анализ разбираем, остальное сохраняем как запись. */
+function applyDocKind() {
+  const kind = $('doc-kind').value || 'analysis';
+  const analysis = needsMeasurements(kind);
+  for (const id of ['btn-parse', 'btn-ocr', 'btn-manual']) $(id).hidden = !analysis;
+  $('btn-save-plain').hidden = analysis;
+  if (!analysis) {
+    $('doc-text').placeholder = 'Коротко: что за документ, кто врач, что написано';
+  }
+}
+
+$('doc-kind').addEventListener('change', applyDocKind);
+
+$('btn-save-plain').addEventListener('click', async () => {
+  setError('add-error', null);
+  try {
+    const kind = $('doc-kind').value || 'analysis';
+    const text = $('doc-text').value.trim();
+    if (!text && !photos.length) {
+      setError('add-error', 'Добавьте текст или фото документа');
+      return;
+    }
+    const saved = await state.store.addDocument({
+      profileId: state.profile.id,
+      measuredAt: $('doc-date').value,
+      labId: $('doc-lab').value.trim() || null,
+      note: text,
+      measurements: [],
+      kind,
+    });
+    await attachPhotos(saved.id);
+    $('doc-text').value = '';
+    await refreshLicense();
+    await renderHistory();
+    show('history');
+  } catch (error) {
+    setError('add-error', error.message);
+  }
+});
+
+/** Чипы типов документов: показываем только те, что есть у профиля. */
+function renderKindFilter(allDocs) {
+  const box = $('kind-filter');
+  if (!box) return;
+  box.innerHTML = '';
+
+  const counts = new Map();
+  for (const doc of allDocs) {
+    const kind = doc.kind ?? 'analysis';
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  }
+
+  const add = (id, label, count) => {
+    const chip = document.createElement('button');
+    chip.className = 'chip' + (state.docKindFilter === id ? ' on' : '');
+    chip.textContent = count == null ? label : `${label} · ${count}`;
+    chip.addEventListener('click', async () => {
+      state.docKindFilter = id;
+      await renderHistory();
+    });
+    box.append(chip);
+  };
+
+  add('all', 'Все', allDocs.length);
+  for (const kind of DOC_KINDS) {
+    const count = counts.get(kind.id) ?? 0;
+    if (count) add(kind.id, kind.short, count);
+  }
+  box.hidden = allDocs.length === 0;
+}

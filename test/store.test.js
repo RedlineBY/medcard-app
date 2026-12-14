@@ -89,7 +89,15 @@ test('пустой документ и документ без даты не п�
   );
   await assert.rejects(
     () => store.addDocument({ profileId: profile.id, measuredAt: '', measurements: [{ analyteId: 'hgb' }] }),
-    /дата сдачи/,
+    /Нужна дата/,
+  );
+  // Заключение или снимок — запись с текстом, показателей может не быть.
+  const conclusion = await store.addDocument({ profileId: profile.id, measuredAt: '2026-11-14', measurements: [], kind: 'conclusion', note: 'Приём терапевта' });
+  assert.equal(conclusion.kind, 'conclusion');
+  assert.equal(conclusion.measurements.length, 0);
+  await assert.rejects(
+    () => store.addDocument({ profileId: profile.id, measuredAt: '2026-11-14', measurements: [] }),
+    /нет ни одного показателя/,
   );
 });
 

@@ -36,10 +36,12 @@ function assertProfileInput({ label }) {
   if (label.length > 40) throw new Error('Подпись профиля слишком длинная');
 }
 
-function assertDocumentInput({ profileId, measuredAt, measurements }) {
+function assertDocumentInput({ profileId, measuredAt, measurements, kind }) {
   if (!profileId) throw new Error('Не указан профиль');
-  if (!measuredAt || Number.isNaN(Date.parse(measuredAt))) throw new Error('Нужна дата сдачи анализа');
-  if (!Array.isArray(measurements) || !measurements.length) {
+  if (!measuredAt || Number.isNaN(Date.parse(measuredAt))) throw new Error('Нужна дата документа');
+  // Показатели обязательны только для анализов: заключение или снимок — это
+  // запись с текстом и фото, разбирать в нём нечего.
+  if ((kind ?? 'analysis') === 'analysis' && (!Array.isArray(measurements) || !measurements.length)) {
     throw new Error('В документе нет ни одного показателя');
   }
 }
@@ -98,8 +100,8 @@ export function createStore(vault, storage) {
       return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     },
 
-    async addDocument({ profileId, measuredAt, labId = null, note = '', measurements }) {
-      assertDocumentInput({ profileId, measuredAt, measurements });
+    async addDocument({ profileId, measuredAt, labId = null, note = '', measurements, kind = 'analysis' }) {
+      assertDocumentInput({ profileId, measuredAt, measurements, kind });
       const document = {
         id: newId(),
         profileId,
@@ -107,8 +109,9 @@ export function createStore(vault, storage) {
         recordedAt: nowIso(),
         labId,
         note,
+        kind,
         deletedAt: null,
-        measurements: measurements.map(normalizeMeasurement),
+        measurements: (measurements ?? []).map(normalizeMeasurement),
       };
       await storage.set(DOC + document.id, await encryptJson(vault, document, DOC + document.id));
       return document;

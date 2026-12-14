@@ -96,6 +96,10 @@
       <h2>Добавить анализы</h2>
       <p class="hint" id="add-profile-name"></p>
       <label class="field">
+        <span>Тип документа</span>
+        <select id="doc-kind"></select>
+      </label>
+      <label class="field">
         <span>Дата сдачи анализа</span>
         <input id="doc-date" type="date" required>
       </label>
@@ -137,6 +141,7 @@
       </details>
       <div class="row">
         <button class="primary" id="btn-parse">Разобрать</button>
+        <button class="primary" id="btn-save-plain" hidden>Сохранить документ</button>
         <button class="secondary" id="btn-ocr">Распознать фото</button>
         <button class="secondary" id="btn-manual">Ввести вручную</button>
         <button class="ghost" id="btn-cancel-add">Назад</button>
@@ -205,6 +210,7 @@
       <div id="history-empty" class="empty" hidden>
         Пока пусто. Добавьте первый бланк — это займёт минуту.
       </div>
+      <div id="kind-filter" class="chips"></div>
       <div id="vaccines-widget"></div>
       <div id="history-docs" class="cards"></div>
       <div id="series-block" hidden>
