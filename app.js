@@ -175,21 +175,31 @@ function fmtValue(value, analyteId) {
 // ---------------------------------------------------------------- питание
 
 let lockMode = 'login';
+let hasEnvelope = false;
 
-/** Переключение «Войти / Создать хранилище» на первом экране. */
+/** Два состояния первого экрана: «создать» (новый человек) и «войти» (уже есть). */
 function setLockMode(mode) {
   lockMode = mode;
   const register = mode === 'register';
-
-  for (const button of document.querySelectorAll('#lock-mode button')) {
-    button.classList.toggle('on', button.dataset.mode === mode);
-  }
 
   $('passphrase2-wrap').hidden = !register;
   $('understand-wrap').hidden = !register;
   $('pass-label').textContent = register ? 'Придумайте фразу' : 'Парольная фраза';
   $('passphrase').setAttribute('autocomplete', register ? 'new-password' : 'current-password');
   $('btn-submit').textContent = register ? 'Создать хранилище' : 'Войти';
+
+  $('auth-title').textContent = register ? 'Ваши анализы под рукой' : 'С возвращением';
+  $('auth-sub').textContent = register
+    ? 'Сфотографируйте бланк — получите историю. Данные остаются на телефоне.'
+    : 'Введите фразу, которой зашифрована ваша история.';
+  $('auth-benefits').hidden = !register;
+
+  // Ссылка-переключатель нужна только когда хранилища нет: иначе «создать новое»
+  // затёрло бы старое вместе с данными.
+  const switchBtn = $('btn-switch-mode');
+  switchBtn.hidden = mode === 'login' && hasEnvelope;
+  switchBtn.textContent = register ? 'У меня уже есть хранилище' : 'У меня нет хранилища — создать';
+
   $('lock-hint').textContent = register
     ? 'Запомните фразу: восстановить её нельзя даже нам.'
     : '';
@@ -200,6 +210,7 @@ async function boot() {
   state.storage = await createIdbStorage();
 
   const envelope = await state.storage.get(ENVELOPE_KEY);
+  hasEnvelope = Boolean(envelope);
   // Есть хранилище — по умолчанию «Войти». Нет — «Создать», но переключиться
   // можно всегда: человек мог очистить браузер и хочет войти в старое.
   setLockMode(envelope ? 'login' : 'register');
@@ -401,8 +412,12 @@ async function renderProfiles() {
   // Лимит бесплатного плана: форма добавления прячется, но существующие профили
   // и их данные остаются доступны — человек не теряет ничего, что уже ввёл.
   const canAdd = state.ents ? state.ents.canAddProfile : true;
-  $('form-profile').hidden = !canAdd;
+  const form = $('form-profile');
+  const addBtn = $('btn-profile-add');
+
   if (!canAdd) {
+    form.hidden = true;
+    addBtn.hidden = true;
     const upsell = document.createElement('div');
     upsell.className = 'card';
     upsell.innerHTML = '<div class="title">Профили сверх лимита</div>'
@@ -410,38 +425,56 @@ async function renderProfiles() {
       + '<div class="row"><button class="secondary" data-buy>Полная версия</button></div>';
     upsell.querySelector('[data-buy]').addEventListener('click', openPaywall);
     list.append(upsell);
+  } else {
+    // Форму показываем по кнопке «Добавить профиль»; при первом запуске
+    // (профилей ещё нет) — сразу, чтобы человеку не пришлось искать «+».
+    form.hidden = state.profiles.length > 0 && !profileFormOpen;
+    addBtn.hidden = state.profiles.length === 0;
   }
 
   if (!state.profiles.length) {
     const empty = document.createElement('div');
     empty.className = 'card';
-    empty.innerHTML = '<div class="title">Профилей пока нет</div><div class="sub">Добавьте первый — «Я», «Мама», «Сын». Имя не нужно.</div>';
+    empty.innerHTML = '<div class="title">Профилей пока нет</div><div class="sub">Добавьте первый — например, «Я» или «Мама».</div>';
     list.append(empty);
   }
 
   for (const profile of state.profiles) {
     const docs = await state.store.listDocuments(profile.id);
-    const card = document.createElement('div');
-    card.className = 'card button-card';
-    card.innerHTML = `
-      <div>
-        <div class="title">${escapeHtml(profile.label)}</div>
-        <div class="sub">${docs.length ? `документов: ${docs.length}` : 'документов пока нет'}</div>
-      </div>
-      <div class="card-actions">
-        <button class="secondary" data-open>открыть</button>
-        <button class="ghost" data-delete>удалить</button>
-      </div>`;
+    const row = document.createElement('div');
+    row.className = 'profile-row';
 
-    card.querySelector('[data-open]').addEventListener('click', () => openProfile(profile));
-    card.querySelector('[data-delete]').addEventListener('click', async () => {
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'card button-card profile-card';
+    open.innerHTML = `
+        <span class="profile-meta">
+          <b>${escapeHtml(profile.label)}</b>
+          <small>${docs.length ? `документов: ${docs.length}` : 'документов пока нет'}</small>
+        </span>
+        <span class="sub">›</span>`;
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    avatar.textContent = (profile.label || '?').trim().charAt(0).toUpperCase();
+    open.prepend(avatar);
+    open.addEventListener('click', () => openProfile(profile));
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'ghost prof-del';
+    del.textContent = '×';
+    del.title = 'Удалить профиль';
+    del.setAttribute('aria-label', `Удалить профиль ${profile.label}`);
+    del.addEventListener('click', async () => {
       const tail = docs.length ? ` и его документы (${docs.length})` : '';
       if (!confirm(`Удалить профиль «${profile.label}»${tail}? Другие профили не пострадают.`)) return;
       await state.store.deleteProfile(profile.id);
       if (state.profile?.id === profile.id) state.profile = null;
       await renderProfiles();
     });
-    list.append(card);
+
+    row.append(open, del);
+    list.append(row);
   }
 }
 
@@ -458,14 +491,35 @@ function escapeHtml(text) {
   }[ch]));
 }
 
+let profileFormOpen = false;
+
+$('btn-profile-add').addEventListener('click', async () => {
+  profileFormOpen = true;
+  await renderProfiles();
+  $('profile-label').focus();
+});
+
+$('btn-profile-add-cancel').addEventListener('click', async () => {
+  profileFormOpen = false;
+  await renderProfiles();
+});
+
 $('form-profile').addEventListener('submit', async (event) => {
   event.preventDefault();
   const label = $('profile-label').value.trim();
   const year = Number($('profile-year').value);
+  const first = !state.profiles.length;
   try {
-    await state.store.createProfile({ label, birthYear: Number.isFinite(year) && year ? year : null });
+    const profile = await state.store.createProfile({ label, birthYear: Number.isFinite(year) && year ? year : null });
     $('profile-label').value = '';
     $('profile-year').value = '';
+    profileFormOpen = false;
+    // Первый профиль открываем сразу: человек попадает в историю, а не обратно
+    // на почти пустой список.
+    if (first) {
+      await openProfile(profile);
+      return;
+    }
     await renderProfiles();
   } catch (error) {
     alert(error.message);
@@ -1906,9 +1960,8 @@ $('btn-wipe').addEventListener('click', async () => {
 // ---------------------------------------------------------------- навигация
 
 $('lock-form').addEventListener('submit', onSubmitLock);
-$('lock-mode').addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-mode]');
-  if (button) setLockMode(button.dataset.mode);
+$('btn-switch-mode').addEventListener('click', () => {
+  setLockMode(lockMode === 'register' ? 'login' : 'register');
 });
 $('btn-reveal').addEventListener('click', () => {
   const input = $('passphrase');
@@ -2443,7 +2496,5 @@ function renderPrivacy() {
       : 'Сейчас открыто в браузере — иконку можно добавить по инструкции выше.';
   }
 }
-
-$('auth-version').textContent = `Версия ${CONFIG.VERSION} · деньги не подключены, всё бесплатно`;
 
 $('btn-settings').addEventListener('click', renderPrivacy);

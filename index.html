@@ -27,47 +27,49 @@
       <div class="auth">
         <header class="auth-hero">
           <img src="./icon-192.png" alt="" width="64" height="64" class="auth-logo">
-          <h1>Ваши анализы под рукой</h1>
-          <p class="sub">Сфотографировали бланк — получили историю. Данные остаются на телефоне.</p>
+          <h1 id="auth-title">Ваши анализы под рукой</h1>
+          <p class="sub" id="auth-sub">Сфотографируйте бланк — получите историю. Данные остаются на телефоне.</p>
         </header>
 
-        <div class="segmented" id="lock-mode" role="tablist">
-          <button type="button" data-mode="login" role="tab" class="on">Войти</button>
-          <button type="button" data-mode="register" role="tab">Создать</button>
+        <div class="auth-benefits" id="auth-benefits">
+          <div class="benefit"><b>Фото бланка → запись</b><span>распознаём показатели, единицы и нормы</span></div>
+          <div class="benefit"><b>История и динамика</b><span>графики, прививки, лекарства, отчёт врачу</span></div>
+          <div class="benefit"><b>Только на устройстве</b><span>сервера нет, всё зашифровано</span></div>
         </div>
 
         <form id="lock-form" autocomplete="on" class="auth-form">
           <label class="field">
-            <span id="pass-label">Парольная фраза</span>
+            <span id="pass-label">Придумайте фразу</span>
             <div class="input-wrap">
-              <input id="passphrase" type="password" autocomplete="current-password" minlength="8"
+              <input id="passphrase" type="password" autocomplete="new-password" minlength="8"
                      placeholder="не короче 8 символов" enterkeyhint="go">
               <button type="button" class="reveal" id="btn-reveal">показать</button>
             </div>
           </label>
 
-          <label class="field" id="passphrase2-wrap" hidden>
+          <label class="field" id="passphrase2-wrap">
             <span>Повторите фразу</span>
             <div class="input-wrap">
               <input id="passphrase2" type="password" autocomplete="new-password" placeholder="ещё раз">
             </div>
           </label>
 
-          <label class="check" id="understand-wrap" hidden>
+          <label class="check" id="understand-wrap">
             <input id="understand" type="checkbox">
             <span>Понятно, что забытую фразу восстановить нельзя</span>
           </label>
 
-          <button class="primary block auth-submit" id="btn-submit" type="submit">Войти</button>
+          <button class="primary block auth-submit" id="btn-submit" type="submit">Создать хранилище</button>
         </form>
 
         <p class="error" id="lock-error" hidden></p>
         <p class="hint" id="lock-hint"></p>
 
+        <button type="button" class="ghost block" id="btn-switch-mode">У меня уже есть хранилище</button>
+
         <div id="lock-restore">
-          <p class="hint">Хранилища нет или оно с другого устройства? Восстановите историю из зашифрованной копии.</p>
+          <button type="button" class="ghost block" id="btn-lock-import">Восстановить из копии</button>
           <input id="lock-import-file" type="file" accept="application/json,.json" hidden>
-          <button class="secondary block" id="btn-lock-import">Восстановить из копии</button>
           <div id="lock-restore-block" hidden>
             <p class="hint" id="lock-restore-name"></p>
             <label class="field">
@@ -89,24 +91,28 @@
             <li>Фраза забыта — восстановить нельзя. Это защита, а не недоработка.</li>
           </ul>
         </details>
-        <p class="hint" id="auth-version"></p>
       </div>
     </section>
 
     <!-- M1: профили -->
     <section class="screen" id="screen-profiles" hidden>
-      <h2>Кого ведём</h2>
-      <div id="profile-list" class="cards"></div>
-      <form class="card" id="form-profile">
+      <h2>Профили</h2>
+      <p class="hint">Один профиль — один человек. Можно вести историю для себя и близких.</p>
+      <div id="profile-list"></div>
+      <button class="card add-profile-btn" id="btn-profile-add" type="button">＋ Добавить профиль</button>
+      <form class="card" id="form-profile" hidden>
         <label class="field">
-          <span>Подпись профиля (без имени)</span>
+          <span>Имя или подпись</span>
           <input id="profile-label" required maxlength="40" placeholder="Я, Мама, Сын">
         </label>
         <label class="field">
-          <span>Год рождения — только для референсов, можно не заполнять</span>
+          <span>Год рождения — необязательно</span>
           <input id="profile-year" type="number" min="1900" max="2026" inputmode="numeric">
         </label>
-        <button class="primary" type="submit">Добавить профиль</button>
+        <div class="row">
+          <button class="primary" type="submit">Добавить</button>
+          <button class="ghost" type="button" id="btn-profile-add-cancel">Отмена</button>
+        </div>
       </form>
     </section>
 
