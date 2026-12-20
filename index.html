@@ -232,17 +232,20 @@
     <!-- M4: история -->
     <section class="screen" id="screen-history" hidden>
       <h2 id="history-title">История</h2>
-      <div id="history-empty" class="empty" hidden>
-        Пока пусто. Добавьте первый бланк — это займёт минуту.
+      <div id="history-empty" class="empty empty-hero" hidden>
+        <div class="empty-art">＋</div>
+        <h3>Здесь появится ваша история</h3>
+        <p class="sub">Сфотографируйте бланк или вставьте текст — распознаем показатели, единицы и нормы.</p>
+        <button class="primary block" id="btn-first-doc">Добавить первый анализ</button>
       </div>
-      <label class="field search-field"><span>Поиск</span><input id="doc-search" type="search" placeholder="лаборатория, показатель, дата, слово из заключения"></label>
+      <div id="history-no-match" class="card" hidden></div>
+      <div class="field search-field"><input id="doc-search" type="search" aria-label="Поиск по истории" placeholder="Поиск: лаборатория, показатель, дата"></div>
       <div id="ask-block">
         <h3>Спросить у истории</h3>
         <div id="ask-chips" class="chips"></div>
         <div id="ask-answer" class="card" hidden></div>
       </div>
       <div id="kind-filter" class="chips"></div>
-      <div id="vaccines-widget"></div>
       <div id="history-docs" class="cards"></div>
       <div id="series-block" hidden>
         <h3>Динамика</h3>

@@ -98,7 +98,8 @@ function show(screen) {
   $('tabbar').hidden = !authed || !isTab;
   $('btn-lock').hidden = !authed;
   $('btn-back-top').hidden = !(screen in BACK_TARGET);
-  $('btn-add-doc').hidden = !(screen === 'history' && state.profile);
+  // На пустой истории кнопку «+» прячем: там крупная кнопка «Добавить первый анализ».
+  $('btn-add-doc').hidden = !(screen === 'history' && state.profile && !state.historyEmpty);
 
   const chip = $('btn-to-profiles');
   if (chip) {
@@ -1174,10 +1175,21 @@ async function renderHistory() {
     kind: state.docKindFilter,
     favoritesOnly: state.favoritesOnly,
   });
-  $('history-empty').hidden = allDocs.length > 0;
-  $('history-empty').textContent = allDocs.length
-    ? `${filterSummary(allDocs.length, docs.length)}. Измените запрос или сбросьте фильтры.`
-    : 'Пока пусто. Добавьте первый бланк — это займёт минуту.';
+  const isEmpty = allDocs.length === 0;
+  state.historyEmpty = isEmpty;
+  $('history-empty').hidden = !isEmpty;
+
+  const noMatch = $('history-no-match');
+  noMatch.hidden = isEmpty || docs.length > 0;
+  if (!noMatch.hidden) {
+    noMatch.textContent = `${filterSummary(allDocs.length, docs.length)}. Измените запрос или сбросьте фильтры.`;
+  }
+
+  // Пустая история: без поиска и фильтров — только одно понятное действие.
+  const searchField = $('doc-search').closest('.search-field');
+  if (searchField) searchField.hidden = isEmpty;
+  const fab = $('btn-add-doc');
+  if (fab && !$('screen-history').hidden) fab.hidden = isEmpty || !state.profile;
   // При фильтре «Заключения» графики анализов не показываем — они не про этот раздел.
   $('series-block').hidden = docs.length === 0 || state.docKindFilter !== 'all' || Boolean(state.searchQuery) || state.favoritesOnly;
 
@@ -1227,7 +1239,6 @@ async function renderHistory() {
     }
   }
 
-  await renderVaccinesWidget();
   renderChips(docs);
   await renderReminders(docs);
   if (state.seriesAnalyte) await renderSeries(state.seriesAnalyte);
@@ -1239,33 +1250,6 @@ function monthLabel(iso) {
   const months = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
     'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
   return `${months[date.getMonth()]} ${date.getFullYear()}`;
-}
-
-/** Блок прививок на главном: что просрочено и что скоро по календарю. */
-async function renderVaccinesWidget() {
-  const box = $('vaccines-widget');
-  box.innerHTML = '';
-  if (!state.profile) return;
-
-  const records = await state.store.listVaccinations(state.profile.id);
-  const schedule = buildSchedule({ birthDate: profileBirthDate(), records });
-  const overdue = schedule.items.filter((item) => item.status === 'overdue');
-  const next = schedule.items.find((item) => item.status === 'due');
-
-  const problems = overdue.length + (next ? 1 : 0);
-  const card = document.createElement('button');
-  card.className = 'card button-card';
-  card.innerHTML = `
-    <div>
-      <div class="title">Прививки</div>
-      <div class="sub">${problems
-        ? `${overdue.length ? `просрочено: ${overdue.length}` : ''}${overdue.length && next ? ' · ' : ''}${next ? `пора: ${escapeHtml(next.short)}` : ''}`
-        : `сделано ${schedule.counts.done ?? 0} из ${schedule.items.length}`}</div>
-    </div>
-    <span class="sub">→</span>`;
-  card.addEventListener('click', openVaccines);
-  box.append(card);
-  box.hidden = false;
 }
 
 // ---------------------------------------------------------------- прививки
@@ -2498,3 +2482,6 @@ function renderPrivacy() {
 }
 
 $('btn-settings').addEventListener('click', renderPrivacy);
+
+// Кнопка в пустом состоянии истории ведёт к тому же действию, что и «+».
+if ($('btn-first-doc')) $('btn-first-doc').addEventListener('click', () => $('btn-add-doc').click());
