@@ -223,7 +223,7 @@ async function boot() {
   $('version').textContent = 'Медкарта, версия ядра 0.3 · данные только на этом устройстве';
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
   }
   show('lock');
 }
