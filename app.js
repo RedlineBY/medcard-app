@@ -824,6 +824,7 @@ $('btn-save-doc').addEventListener('click', async () => {
     }
 
     state.parsed = null;
+    resetHistoryFilters();
     await renderHistory();
     show('history');
   } catch (error) {
@@ -930,6 +931,7 @@ $('btn-manual-save').addEventListener('click', async () => {
     });
     await attachPhotos(savedManual.id);
     manual.rows = [];
+    resetHistoryFilters();
     await renderHistory();
     show('history');
   } catch (error) {
@@ -1172,6 +1174,15 @@ $('series-interval').addEventListener('change', async () => {
 
 // ---------------------------------------------------------------- история
 
+/** После сохранения показываем всю историю: фильтр мог остаться на другом типе. */
+function resetHistoryFilters() {
+  state.docKindFilter = 'all';
+  state.searchQuery = '';
+  state.favoritesOnly = false;
+  const search = $('doc-search');
+  if (search) search.value = '';
+}
+
 async function renderHistory() {
   const allDocs = await state.store.listDocuments(state.profile.id);
   renderKindFilter(allDocs);
@@ -1236,7 +1247,13 @@ async function renderHistory() {
         </div>
         <span class="star ${doc.favorite ? 'on' : ''}" role="button" aria-label="В избранное">${doc.favorite ? '★' : '☆'}</span>
         <span class="sub">→</span>`;
-      card.addEventListener('click', () => openDocument(doc.id));
+      card.addEventListener('click', async () => {
+        try {
+          await openDocument(doc.id);
+        } catch (error) {
+          alert(`Не удалось открыть документ: ${error.message}`);
+        }
+      });
       card.querySelector('.star').addEventListener('click', async (event) => {
         event.stopPropagation();
         await state.store.updateDocument(doc.id, { favorite: !doc.favorite });
@@ -2077,6 +2094,7 @@ $('btn-save-plain').addEventListener('click', async () => {
     await attachPhotos(saved.id);
     $('doc-text').value = '';
     await refreshLicense();
+    resetHistoryFilters();
     await renderHistory();
     show('history');
   } catch (error) {
@@ -2089,6 +2107,12 @@ function renderKindFilter(allDocs) {
   const box = $('kind-filter');
   if (!box) return;
   box.innerHTML = '';
+  box.className = 'kind-grid';
+
+  if (allDocs.length === 0) {
+    box.hidden = true;
+    return;
+  }
 
   const counts = new Map();
   for (const doc of allDocs) {
@@ -2096,34 +2120,39 @@ function renderKindFilter(allDocs) {
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
 
-  const add = (id, label, count) => {
-    const chip = document.createElement('button');
-    chip.className = 'chip' + (state.docKindFilter === id ? ' on' : '');
-    chip.textContent = count == null ? label : `${label} · ${count}`;
-    chip.addEventListener('click', async () => {
+  // Категории — плитками, как в медкартах конкурентов: видно, что бывают не
+  // только анализы (заключения, снимки, рецепты), и сколько чего.
+  const addTile = (id, label, count, extra = '') => {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'kind-tile' + (state.docKindFilter === id && !state.favoritesOnly ? ' on' : '') + extra;
+    tile.innerHTML = `<span class="kind-count">${count}</span><span class="kind-name">${escapeHtml(label)}</span>`;
+    tile.addEventListener('click', async () => {
       state.docKindFilter = id;
+      state.favoritesOnly = false;
       await renderHistory();
     });
-    box.append(chip);
+    box.append(tile);
   };
 
-  add('all', 'Все', allDocs.length);
+  addTile('all', 'Все документы', allDocs.length, ' wide');
   for (const kind of DOC_KINDS) {
     const count = counts.get(kind.id) ?? 0;
-    if (count) add(kind.id, kind.short, count);
+    addTile(kind.id, kind.short, count);
   }
 
   // Избранное — не тип, а отдельная метка, поэтому чип добавляется своим флагом.
   const favorites = allDocs.filter((doc) => doc.favorite).length;
   const favChip = document.createElement('button');
-  favChip.className = 'chip' + (state.favoritesOnly ? ' on' : '');
+  favChip.type = 'button';
+  favChip.className = 'chip fav-chip' + (state.favoritesOnly ? ' on' : '');
   favChip.textContent = '★ Избранное' + (favorites ? ' · ' + favorites : '');
   favChip.addEventListener('click', async () => {
     state.favoritesOnly = !state.favoritesOnly;
     await renderHistory();
   });
   box.append(favChip);
-  box.hidden = allDocs.length === 0;
+  box.hidden = false;
 }
 
 // ---------------------------------------------------------------- копия на экране входа
@@ -2506,3 +2535,4 @@ $('btn-settings').addEventListener('click', renderPrivacy);
 
 // Кнопка в пустом состоянии истории ведёт к тому же действию, что и «+».
 if ($('btn-first-doc')) $('btn-first-doc').addEventListener('click', () => $('btn-add-doc').click());
+
