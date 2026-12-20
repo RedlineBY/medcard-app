@@ -628,7 +628,8 @@ $('btn-ocr').addEventListener('click', async () => {
   // второй — осознанное «всё равно попробовать».
   if (photo.quality && photo.quality.ok === false && !photo.quality.confirmed) {
     photo.quality.confirmed = true;
-    status.textContent = `${photo.quality.hints.join(' ')} Нажмите «Распознать фото» ещё раз, если хотите попробовать на этом кадре.`;
+    $('btn-ocr-again').hidden = false;
+    status.textContent = photo.quality.hints.join(' ');
     return;
   }
 
@@ -1067,6 +1068,12 @@ async function addPhotoFiles(fileList) {
     }
   }
   renderPhotoPreviews();
+
+  // Фото выбрано — распознаём сразу, без отдельной кнопки «Распознать фото».
+  // Порог качества и повторный запуск разбирает сам обработчик OCR.
+  $('btn-ocr-again').hidden = true;
+  const kind = $('doc-kind')?.value || 'analysis';
+  if (photos.length && needsMeasurements(kind)) $('btn-ocr').click();
 }
 
 for (const id of ['doc-photo-camera', 'doc-photo-gallery']) {
@@ -2027,12 +2034,26 @@ boot();
 function applyDocKind() {
   const kind = $('doc-kind').value || 'analysis';
   const analysis = needsMeasurements(kind);
-  for (const id of ['btn-parse', 'btn-ocr', 'btn-manual']) $(id).hidden = !analysis;
+
+  // Анализ: сначала способ ввода (фото или текст), текст — по плитке.
+  // Заключение/снимок/рецепт: сразу поле текста и «Сохранить документ».
+  $('text-block').hidden = analysis;
+  $('btn-parse').hidden = !analysis;
   $('btn-save-plain').hidden = analysis;
   if (!analysis) {
     $('doc-text').placeholder = 'Коротко: что за документ, кто врач, что написано';
   }
 }
+
+$('btn-toggle-text').addEventListener('click', () => {
+  $('text-block').hidden = false;
+  $('doc-text').focus();
+});
+
+$('btn-ocr-again').addEventListener('click', () => {
+  $('btn-ocr-again').hidden = true;
+  $('btn-ocr').click();
+});
 
 $('doc-kind').addEventListener('change', applyDocKind);
 

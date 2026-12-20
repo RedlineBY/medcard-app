@@ -9,7 +9,7 @@
   <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css?v=62">
+  <link rel="stylesheet" href="./styles.css?v=63">
 </head>
 <body>
   <header class="topbar">
@@ -118,40 +118,57 @@
 
     <!-- M2: добавление -->
     <section class="screen" id="screen-add" hidden>
-      <h2>Добавить анализы</h2>
+      <h2>Добавить документ</h2>
       <p class="hint" id="add-profile-name"></p>
+
       <label class="field">
         <span>Тип документа</span>
         <select id="doc-kind"></select>
       </label>
-      <label class="field">
-        <span>Дата сдачи анализа</span>
-        <input id="doc-date" type="date" required>
-      </label>
-      <label class="field">
-        <span>Лаборатория (необязательно)</span>
-        <input id="doc-lab" list="lab-options" placeholder="Синэво, Инвитро…">
-        <datalist id="lab-options"></datalist>
-      </label>
-      <label class="field">
-        <span>Текст бланка — вставьте или распознайте фото</span>
-        <textarea id="doc-text" rows="10" placeholder="Гемоглобин  145  г/л  130 - 160&#10;Глюкоза  4,7  ммоль/л  3,9 - 6,1"></textarea>
-      </label>
-      <div class="field">
-        <span>Фото бланка</span>
-        <div class="row">
-          <label class="button-like primary" for="doc-photo-camera">
-            Сфотографировать
-            <input id="doc-photo-camera" type="file" accept="image/*" capture="environment" hidden>
-          </label>
-          <label class="button-like secondary" for="doc-photo-gallery">
-            Из галереи
-            <input id="doc-photo-gallery" type="file" accept="image/*" multiple hidden>
-          </label>
-        </div>
+
+      <div id="add-ways" class="ways">
+        <label class="way primary-way" for="doc-photo-camera">
+          <span class="way-icon">📷</span>
+          <span><b>Сфотографировать бланк</b><small>снимок — и сразу распознаем</small></span>
+          <input id="doc-photo-camera" type="file" accept="image/*" capture="environment" hidden>
+        </label>
+        <label class="way" for="doc-photo-gallery">
+          <span class="way-icon">🖼</span>
+          <span><b>Из галереи</b><small>выбрать готовое фото</small></span>
+          <input id="doc-photo-gallery" type="file" accept="image/*" multiple hidden>
+        </label>
+        <button class="way" id="btn-toggle-text" type="button">
+          <span class="way-icon">⌨️</span>
+          <span><b>Вставить текст</b><small>если бланк уже набран</small></span>
+        </button>
       </div>
+
       <div id="photo-preview" class="chips"></div>
-      <p class="hint">Сфотографируйте бланк — оригинал останется в документе, даже если показатели введены вручную.</p>
+      <p class="hint" id="ocr-status"></p>
+      <button class="secondary block" id="btn-ocr-again" type="button" hidden>Всё равно распознать</button>
+
+      <div id="text-block" hidden>
+        <label class="field">
+          <span>Текст бланка</span>
+          <textarea id="doc-text" rows="8" placeholder="Гемоглобин  145  г/л  130 - 160&#10;Глюкоза  4,7  ммоль/л  3,9 - 6,1"></textarea>
+        </label>
+        <button class="primary block" id="btn-parse" type="button">Разобрать</button>
+        <button class="primary block" id="btn-save-plain" type="button" hidden>Сохранить документ</button>
+      </div>
+
+      <details class="tips">
+        <summary>Дата и лаборатория</summary>
+        <label class="field">
+          <span>Дата сдачи анализа</span>
+          <input id="doc-date" type="date" required>
+        </label>
+        <label class="field">
+          <span>Лаборатория (необязательно)</span>
+          <input id="doc-lab" list="lab-options" placeholder="Синэво, Инвитро…">
+          <datalist id="lab-options"></datalist>
+        </label>
+      </details>
+
       <details class="tips">
         <summary>Как снимать, чтобы распозналось</summary>
         <ul>
@@ -164,14 +181,13 @@
         </ul>
         <p class="hint">Приложение сразу проверит резкость и то, что бланк занимает кадр; если что — попросит переснять.</p>
       </details>
+
       <div class="row">
-        <button class="primary" id="btn-parse">Разобрать</button>
-        <button class="primary" id="btn-save-plain" hidden>Сохранить документ</button>
-        <button class="secondary" id="btn-ocr">Распознать фото</button>
-        <button class="secondary" id="btn-manual">Ввести вручную</button>
-        <button class="ghost" id="btn-cancel-add">Назад</button>
+        <button class="ghost" id="btn-manual" type="button">Ввести вручную</button>
+        <button class="ghost" id="btn-cancel-add" type="button">Назад</button>
       </div>
-      <p class="hint" id="ocr-status"></p>
+
+      <button id="btn-ocr" type="button" hidden>Распознать фото</button>
       <p class="error" id="add-error" hidden></p>
     </section>
 
@@ -657,6 +673,6 @@
     <button class="primary" id="photo-view-close">Закрыть</button>
   </div>
 
-  <script type="module" src="./app.js?v=62"></script>
+  <script type="module" src="./app.js?v=63"></script>
 </body>
 </html>
