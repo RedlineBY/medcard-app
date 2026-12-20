@@ -61,3 +61,9 @@ test('заполненная заметка попадает, пустая не 
   assert.equal(sosLines({ note: '  ' }).length, 0);
   assert.equal(sosLines({ note: 'Водительские права в сумке' }).length, 1);
 });
+
+test('пустая SOS-карточка (null) не роняет сводку врачу', () => {
+  assert.deepEqual(normalizeSos(null), EMPTY_SOS);
+  assert.deepEqual(sosLines(null), []);
+  assert.equal(sosText(null), 'SOS-карточка пустая.');
+});

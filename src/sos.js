@@ -22,15 +22,17 @@ const clean = (value, max = 300) => String(value ?? '').trim().slice(0, max);
 
 /** Привести запись к каноническому виду: обрезаем пробелы и длину. */
 export function normalizeSos(input = {}) {
+  // null приходит, когда SOS-карточка ещё не заполнена (например, в сводке врачу).
+  const data = input ?? {};
   const sos = { ...EMPTY_SOS };
-  sos.blood = BLOOD_GROUPS.includes(input.blood) ? input.blood : '';
-  sos.rh = RH.includes(input.rh) ? input.rh : '';
-  sos.allergies = clean(input.allergies);
-  sos.conditions = clean(input.conditions);
-  sos.medications = clean(input.medications);
-  sos.contactName = clean(input.contactName, 80);
-  sos.contactPhone = clean(input.contactPhone, 40);
-  sos.note = clean(input.note, 500);
+  sos.blood = BLOOD_GROUPS.includes(data.blood) ? data.blood : '';
+  sos.rh = RH.includes(data.rh) ? data.rh : '';
+  sos.allergies = clean(data.allergies);
+  sos.conditions = clean(data.conditions);
+  sos.medications = clean(data.medications);
+  sos.contactName = clean(data.contactName, 80);
+  sos.contactPhone = clean(data.contactPhone, 40);
+  sos.note = clean(data.note, 500);
   return sos;
 }
 
