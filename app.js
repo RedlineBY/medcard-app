@@ -72,13 +72,66 @@ const $ = (id) => document.getElementById(id);
 const FLAG_TEXT = { normal: 'норма', high: 'выше', low: 'ниже', abnormal: 'вне нормы', unknown: '—' };
 const TREND_TEXT = { up: 'рост', down: 'снижение', flat: 'без изменений' };
 
+// Навигация: 4 вкладки внизу, вложенные экраны — со стрелкой «назад» в шапке.
+const TAB_SCREENS = new Set(['history', 'health', 'summary', 'settings']);
+const BACK_TARGET = {
+  add: 'history',
+  review: 'add',
+  doc: 'history',
+  manual: 'add',
+  vaccines: 'health',
+  meds: 'health',
+  calendar: 'health',
+  sos: 'health',
+  events: 'health',
+  paywall: 'settings',
+  profiles: 'history',
+};
+
 function show(screen) {
   for (const section of document.querySelectorAll('.screen')) section.hidden = true;
   $(`screen-${screen}`).hidden = false;
+
   const authed = Boolean(state.store);
-  $('btn-settings').hidden = !authed;
+  const isTab = TAB_SCREENS.has(screen);
+
+  $('tabbar').hidden = !authed || !isTab;
   $('btn-lock').hidden = !authed;
+  $('btn-back-top').hidden = !(screen in BACK_TARGET);
+  $('btn-add-doc').hidden = !(screen === 'history' && state.profile);
+
+  const chip = $('btn-to-profiles');
+  if (chip) {
+    chip.hidden = !authed;
+    chip.textContent = `${state.profile?.label ?? 'Профиль'} ▾`;
+  }
+
+  for (const tab of document.querySelectorAll('#tabbar .tab')) {
+    tab.classList.toggle('on', tab.dataset.tab === screen);
+  }
+
+  if (screen === 'health') renderHealth();
   window.scrollTo({ top: 0 });
+}
+
+/** Карточки раздела «Здоровье» с живыми счётчиками. */
+async function renderHealth() {
+  if (!state.store || !state.profile) return;
+  try {
+    const [vaccinations, events] = await Promise.all([
+      state.store.listVaccinations(state.profile.id),
+      state.store.listEvents(state.profile.id),
+    ]);
+    const schedule = buildSchedule({ birthDate: profileBirthDate(), records: vaccinations });
+    const overdue = schedule.items.filter((item) => item.status === 'overdue').length;
+    $('health-vaccines-sub').textContent = overdue
+      ? `просрочено: ${overdue} · сделано ${schedule.counts.done ?? 0} из ${schedule.items.length}`
+      : `сделано ${schedule.counts.done ?? 0} из ${schedule.items.length}`;
+    const active = groupCourses(events).active.length;
+    $('health-meds-sub').textContent = active ? `принимаю сейчас: ${active}` : 'курсов нет';
+  } catch {
+    // счётчики — не критично для входа в раздел
+  }
 }
 
 function setError(id, message) {
@@ -1023,10 +1076,7 @@ $('btn-events').addEventListener('click', async () => {
   show('events');
 });
 
-$('btn-events-back').addEventListener('click', async () => {
-  await renderHistory();
-  show('history');
-});
+$('btn-events-back').addEventListener('click', () => show('health'));
 
 $('form-event').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -1242,7 +1292,7 @@ async function openVaccines() {
 }
 
 $('btn-vaccines').addEventListener('click', openVaccines);
-$('btn-vaccines-back').addEventListener('click', () => show('history'));
+$('btn-vaccines-back').addEventListener('click', () => show('health'));
 
 $('form-vaccination').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -1872,7 +1922,30 @@ $('btn-settings').addEventListener('click', async () => {
   $('plan-status').textContent = planText();
   show('settings');
 });
-$('btn-back').addEventListener('click', () => (state.profile ? show('history') : show('profiles')));
+$('btn-back-top').addEventListener('click', () => {
+  const current = document.querySelector('.screen:not([hidden])')?.id?.replace('screen-', '') ?? 'history';
+  const target = BACK_TARGET[current] ?? 'history';
+  if (target === 'history' && !state.profile) return;
+  show(target);
+});
+
+$('tabbar').addEventListener('click', async (event) => {
+  const tab = event.target.closest('.tab[data-tab]');
+  if (!tab) return;
+  const target = tab.dataset.tab;
+
+  if (target === 'history') {
+    if (!state.profile) { show('profiles'); return; }
+    await renderHistory();
+    show('history');
+  } else if (target === 'health') {
+    if (!state.profile) { show('profiles'); return; }
+    show('health');
+  } else if (target === 'summary') {
+    if (!state.profile) { show('profiles'); return; }
+    await openSummary();
+  }
+});
 $('btn-cancel-add').addEventListener('click', () => show('history'));
 $('btn-cancel-review').addEventListener('click', () => {
   // Отмена правки существующего документа возвращает в документ, а не в форму.
@@ -1897,13 +1970,10 @@ $('btn-doc-fix-values').addEventListener('click', async () => {
   show('review');
 });
 $('btn-to-profiles').addEventListener('click', async () => {
-  state.profile = null;
   await renderProfiles();
   show('profiles');
 });
 
-$('btn-open-summary').addEventListener('click', openSummary);
-$('btn-summary-back').addEventListener('click', () => show('history'));
 $('btn-print').addEventListener('click', () => window.print());
 $('summary-period').addEventListener('change', () => {
   state.summaryPeriod = $('summary-period').value;
@@ -2098,7 +2168,7 @@ async function openSos() {
 }
 
 $('btn-sos').addEventListener('click', openSos);
-$('btn-sos-back').addEventListener('click', () => show('history'));
+$('btn-sos-back').addEventListener('click', () => show('health'));
 
 $('form-sos').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -2233,10 +2303,7 @@ async function openMeds() {
 }
 
 $('btn-meds').addEventListener('click', openMeds);
-$('btn-meds-back').addEventListener('click', async () => {
-  await renderHistory();
-  show('history');
-});
+$('btn-meds-back').addEventListener('click', () => show('health'));
 
 $('form-med').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -2330,10 +2397,7 @@ function renderCalendar() {
 }
 
 $('btn-calendar').addEventListener('click', () => openCalendar());
-$('btn-calendar-back').addEventListener('click', async () => {
-  await renderHistory();
-  show('history');
-});
+$('btn-calendar-back').addEventListener('click', () => show('health'));
 $('cal-prev').addEventListener('click', () => {
   const prev = new Date(calState.year, calState.month - 1, 1);
   openCalendar(prev.getFullYear(), prev.getMonth());

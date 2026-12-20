@@ -13,10 +13,11 @@
 </head>
 <body>
   <header class="topbar">
+    <button class="ghost icon-btn" id="btn-back-top" hidden aria-label="Назад">‹</button>
     <div class="brand">Медкарта</div>
     <div class="topbar-actions">
-      <button class="ghost" id="btn-settings" hidden>Настройки</button>
-      <button class="ghost" id="btn-lock" hidden>Закрыть</button>
+      <button class="ghost profile-chip" id="btn-to-profiles" hidden>Профиль ▾</button>
+      <button class="ghost icon-btn" id="btn-lock" hidden aria-label="Заблокировать" title="Заблокировать">🔒</button>
     </div>
   </header>
 
@@ -265,20 +266,51 @@
         <p class="hint">Это не рекомендация врача: просто прошло больше обычного срока с прошлой сдачи.</p>
         <div id="reminders" class="cards"></div>
       </div>
-      <div class="row">
-        <button class="primary" id="btn-add-doc">Добавить анализы</button>
-        <button class="secondary" id="btn-vaccines">Прививки</button>
-        <button class="secondary" id="btn-meds">Лекарства</button>
-        <button class="secondary" id="btn-calendar">Календарь</button>
-        <button class="secondary danger" id="btn-sos">SOS</button>
-        <button class="secondary" id="btn-events">События</button>
-        <button class="secondary" id="btn-open-summary">Сводка врачу</button>
-        <button class="ghost" id="btn-to-profiles">Сменить профиль</button>
-      </div>
-
     </section>
 
-      <!-- Прививки: календарь РБ и отметки -->
+    <!-- Здоровье: всё, что не анализы -->
+    <section class="screen" id="screen-health" hidden>
+      <h2>Здоровье</h2>
+      <div class="cards">
+        <button class="card button-card health-card" id="btn-vaccines">
+          <div>
+            <div class="title">Прививки</div>
+            <div class="sub" id="health-vaccines-sub">календарь Беларуси</div>
+          </div>
+          <span class="sub">→</span>
+        </button>
+        <button class="card button-card health-card" id="btn-meds">
+          <div>
+            <div class="title">Лекарства</div>
+            <div class="sub" id="health-meds-sub">курсы и приём</div>
+          </div>
+          <span class="sub">→</span>
+        </button>
+        <button class="card button-card health-card" id="btn-calendar">
+          <div>
+            <div class="title">Календарь</div>
+            <div class="sub" id="health-calendar-sub">приёмы, пересдачи, прививки</div>
+          </div>
+          <span class="sub">→</span>
+        </button>
+        <button class="card button-card health-card" id="btn-events">
+          <div>
+            <div class="title">События</div>
+            <div class="sub">препараты и заметки на графике</div>
+          </div>
+          <span class="sub">→</span>
+        </button>
+        <button class="card button-card health-card" id="btn-sos">
+          <div>
+            <div class="title">SOS-карточка</div>
+            <div class="sub">кровь, аллергии, препараты, контакт</div>
+          </div>
+          <span class="sub">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Прививки: календарь РБ и отметки -->
       <section class="screen" id="screen-vaccines" hidden>
         <h2>Прививки</h2>
         <p class="hint" id="vaccines-sub"></p>
@@ -488,7 +520,6 @@
         <div class="row">
           <button class="primary" id="btn-print">Скачать PDF</button>
           <button class="secondary" id="btn-summary-html">Скачать HTML</button>
-          <button class="ghost" id="btn-summary-back">Назад</button>
         </div>
         <p class="hint" id="print-hint">Откроется окно печати — выберите «Сохранить как PDF». Файл останется у вас, никуда не отправляется.</p>
       </div>
@@ -596,9 +627,17 @@
       <button class="danger" id="btn-wipe">Удалить все данные</button>
       <p class="error" id="settings-error" hidden></p>
       <p class="hint" id="version"></p>
-      <button class="ghost" id="btn-back">Назад</button>
     </section>
   </main>
+
+  <button class="fab" id="btn-add-doc" hidden aria-label="Добавить документ">+</button>
+
+  <nav class="tabbar" id="tabbar" hidden aria-label="Разделы">
+    <button class="tab" data-tab="history">Главная</button>
+    <button class="tab" data-tab="health">Здоровье</button>
+    <button class="tab" data-tab="summary">Отчёт</button>
+    <button class="tab" data-tab="settings" id="btn-settings">Настройки</button>
+  </nav>
 
   <footer class="footer">
     <span>Данные на устройстве · шифрование на клиенте · не является медицинским документом</span>
