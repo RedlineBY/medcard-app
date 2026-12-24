@@ -12,3 +12,6 @@ certs/
 # системное
 .DS_Store
 Thumbs.dbtools/.license-private.json
+
+# скриншоты падений e2e
+e2e/fail-*.png

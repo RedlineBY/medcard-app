@@ -1,0 +1,12 @@
+{
+  "name": "medcard-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Smoke-тесты Медкарты в настоящем Chromium (Playwright)",
+  "scripts": {
+    "test": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
