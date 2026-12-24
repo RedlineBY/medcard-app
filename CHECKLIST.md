@@ -128,8 +128,8 @@ $ids | Group-Object | ? Count -gt 1        # пусто — дублей нет
 
 ## 5. Известные долги процесса
 
-- CI настроен: `.github/workflows/tests.yml` — юнит-тесты (`tools/run-tests.mjs`) и Playwright smoke (`e2e/smoke.mjs`). Файл workflow добавляется только токеном со scope `workflow`; пока он не добавлен, тесты гоняются локально.
-- E2E-тесты написаны (`e2e/smoke.mjs`), но в песочнице DSH Chromium не запускается (crashpad) — прогон в GitHub Actions или на машине Павла: `cd e2e && npm install && npx playwright install chromium && node smoke.mjs`.
+- CI работает: `.github/workflows/tests.yml` — на каждый push идут **Юнит-тесты** (`tools/run-tests.mjs`) и **Playwright smoke** (`e2e/smoke.mjs`). 24.12.2026 оба задания зелёные.
+- E2E в песочнице DSH не запускается (Chrome/crashpad) — прогоняется в GitHub Actions; локально: `cd e2e && npm install && npx playwright install chromium && node smoke.mjs` (приложение на `127.0.0.1:8777`).
 - Версия задаётся в нескольких местах вручную.
 - Chrome в песочнице DSH не запускается (crashpad, доступ запрещён) — визуальную проверку в браузере из песочницы сделать нельзя; проверяет Павел на телефоне или я через инструменты вне песочницы.
 - Скриншоты для отчётов — в `out\`.
