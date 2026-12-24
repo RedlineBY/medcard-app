@@ -15,3 +15,6 @@ Thumbs.dbtools/.license-private.json
 
 # скриншоты падений e2e
 e2e/fail-*.png
+
+# workflow добавляется токеном со scope workflow (.github/workflows/tests.yml лежит в app/.github)
+.github/

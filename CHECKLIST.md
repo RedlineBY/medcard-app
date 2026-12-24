@@ -128,8 +128,8 @@ $ids | Group-Object | ? Count -gt 1        # пусто — дублей нет
 
 ## 5. Известные долги процесса
 
-- Нет CI (GitHub Actions) — тесты гоняются только локально.
-- Нет E2E-тестов — ручной smoke вместо них.
+- CI настроен: `.github/workflows/tests.yml` — юнит-тесты (`tools/run-tests.mjs`) и Playwright smoke (`e2e/smoke.mjs`). Файл workflow добавляется только токеном со scope `workflow`; пока он не добавлен, тесты гоняются локально.
+- E2E-тесты написаны (`e2e/smoke.mjs`), но в песочнице DSH Chromium не запускается (crashpad) — прогон в GitHub Actions или на машине Павла: `cd e2e && npm install && npx playwright install chromium && node smoke.mjs`.
 - Версия задаётся в нескольких местах вручную.
 - Chrome в песочнице DSH не запускается (crashpad, доступ запрещён) — визуальную проверку в браузере из песочницы сделать нельзя; проверяет Павел на телефоне или я через инструменты вне песочницы.
 - Скриншоты для отчётов — в `out\`.
