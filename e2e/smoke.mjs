@@ -81,7 +81,7 @@ try {
   });
 
   await step('пустая история: одна кнопка, без поиска и категорий', async () => {
-    await screenVisible('history-empty');
+    await visible('#history-empty');
     assert.ok(await page.locator('#btn-first-doc').isVisible());
     assert.ok(!(await page.locator('#doc-search').isVisible()), 'поиск не должен показываться на пустой истории');
     assert.ok(!(await page.locator('#kind-filter').isVisible()), 'категории не должны показываться на пустой истории');
