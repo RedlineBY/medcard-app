@@ -84,22 +84,26 @@ export function summaryMarkup(summary) {
   const sosRows = sosLines(summary.sos);
   const sos = sosRows.length
     ? `<h3>SOS-карточка (по словам пользователя)</h3>
-       <table><tbody>` + sosRows.map((line) => `<tr><td>` + escapeHtml(line.label) + '</td><td>' + escapeHtml(line.value) + '</td></tr>').join('') + '</tbody></table>'
+       <div class="sheet-scroll"><table><tbody>` + sosRows.map((line) => `<tr><td>` + escapeHtml(line.label) + '</td><td>' + escapeHtml(line.value) + '</td></tr>').join('') + '</tbody></table></div>'
     : '';
 
   return `
     <h1>Сводка анализов · ${escapeHtml(summary.profile.label)}</h1>
     <p class="meta">Период: ${period} · сформировано ${fmtDate(summary.generatedAt)}</p>
     <h3>Отклонения от референса</h3>
+    <div class="sheet-scroll">
     <table>
       <thead><tr><th>Показатель</th><th>Значение</th><th>Ед.</th><th>Референс</th><th>Флаг</th><th>Дата</th></tr></thead>
       <tbody>${deviations}</tbody>
     </table>
+    </div>
     <h3>Показатели</h3>
+    <div class="sheet-scroll">
     <table>
       <thead><tr><th>Показатель</th><th>Последнее</th><th>Ед.</th><th>Референс</th><th>Дата</th><th>Динамика</th></tr></thead>
       <tbody>${analytes}</tbody>
     </table>
+    </div>
     ${events}
     ${vaccinations}
     ${sos}

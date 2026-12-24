@@ -418,3 +418,14 @@ body { padding-bottom: 84px; }
 .kind-name { font-size: 13px; color: var(--muted); }
 .kind-tile.on .kind-name { color: var(--brand); }
 #kind-filter .fav-chip { grid-column: 1 / -1; justify-self: start; }
+
+/* ------------------------------------------------ сводка врачу на телефоне */
+.sheet { max-width: 100%; }
+.sheet-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.sheet-scroll table { min-width: 100%; }
+.sheet-scroll th, .sheet-scroll td { white-space: nowrap; }
+.sheet-scroll td:first-child { white-space: normal; min-width: 110px; }
+@media (max-width: 560px) {
+  .sheet { padding: 16px 12px; }
+  .sheet h1 { font-size: 17px; }
+}

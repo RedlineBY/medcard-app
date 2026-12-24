@@ -140,6 +140,10 @@ try {
     await screenVisible('summary');
     const sheet = await page.locator('#summary-sheet').innerText();
     assert.match(sheet, /Сводка анализов/);
+    // Таблицы сводки на телефоне должны прокручиваться внутри листа, а не
+    // растягивать страницу по горизонтали (баг 24.12.2026).
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(overflow <= 1, `страница шире экрана на ${overflow}px`);
   });
 
   await step('после перезагрузки: вход по фразе и данные на месте', async () => {
