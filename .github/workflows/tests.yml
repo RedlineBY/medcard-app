@@ -1,0 +1,44 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit:
+    name: Юнит-тесты (28 файлов)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Прогнать все тесты
+        run: node tools/run-tests.mjs
+
+  e2e:
+    name: Playwright smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Установить Playwright
+        working-directory: e2e
+        run: npm install
+      - name: Установить Chromium
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+      - name: Поднять приложение
+        run: python3 -m http.server 8777 --bind 127.0.0.1 &
+      - name: Прогнать smoke
+        working-directory: e2e
+        run: node smoke.mjs
+      - name: Сохранить скриншоты падений
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: e2e/fail-*.png
+          if-no-files-found: ignore
